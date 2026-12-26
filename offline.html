@@ -1,0 +1,1783 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="IT Cedolare Secca vs IRPEF — offline Italian landlord tax calculator comparing flat Cedolare Secca (21% free market / 10% canone concordato / 26% short-term 2nd+) against ordinary IRPEF, addizionali, and imposta di registro.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="IT Cedolare Secca vs IRPEF">
+  <meta property="og:description" content="Compare Italian flat rental tax Cedolare Secca (21% / 10% / 26%) vs ordinary IRPEF offline on your device.">
+  <title>IT Cedolare Secca vs IRPEF</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --irpef: #9b4827;
+  --irpef-soft: #f9ece6;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 10px }
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="irpef"] { background: var(--irpef-soft); color: var(--irpef) }
+.status-pill[data-status="tie"] { background: var(--warn-soft); color: var(--warn) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#heroSaving {
+  font-size: clamp(2rem, 7vw, 2.85rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.regime-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 5px;
+}
+
+.regime-box[data-active="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+#irpefBox[data-active="true"] {
+  background: var(--irpef-soft);
+  border-color: var(--irpef);
+}
+
+.regime-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.regime-head strong {
+  font-size: 0.88rem;
+}
+
+.rate-pill {
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.regime-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.86rem;
+}
+
+.regime-row span { color: var(--muted) }
+.muted-row { font-size: 0.8rem }
+
+.warn-note {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.warn-note[hidden] { display: none }
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.84rem }
+.accent-text { color: var(--accent) }
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.contract-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seg-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 6px;
+  min-height: 54px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.seg-btn strong {
+  font-size: 0.88rem;
+  line-height: 1.25;
+}
+
+.seg-btn small {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.seg-btn[aria-pressed="true"] small {
+  color: #e6eee9;
+}
+
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 48px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.sub-heading {
+  margin: 2px 0 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.legend {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+.swatch-cs { background: var(--accent) }
+.swatch-irpef { background: var(--irpef) }
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#compareSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+
+.bd-cell span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bd-cell strong {
+  font-size: 0.92rem;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .compare-pair { grid-template-columns: 1fr }
+  .contract-grid { grid-template-columns: 1fr }
+  .num-grid { grid-template-columns: 1fr }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rule-list {
+  display: grid;
+  gap: 6px;
+  margin-block: 8px;
+}
+
+.rule-btn {
+  text-align: start;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.rule-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.pill-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-block: 6px 10px;
+}
+
+.pill-sm {
+  min-width: 54px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.pill-sm[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 0;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.toggle-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">Cedolare Secca vs IRPEF</strong>
+          <span class="region-badge" data-text="regionBadge">IT Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Estimated annual tax difference</span>
+        <span id="statusPill" class="status-pill" data-status="cedolare">Cedolare Secca saves</span>
+      </div>
+      <div class="hero-metric">
+        <output id="heroSaving" dir="ltr">€0</output>
+        <span id="heroSub" class="sub-metric"></span>
+      </div>
+
+      <div class="compare-pair">
+        <div id="csBox" class="regime-box" data-active="true">
+          <div class="regime-head">
+            <strong data-text="csCardTitle">Cedolare Secca (Flat)</strong>
+            <span id="csRateBadge" class="rate-pill" dir="ltr">21%</span>
+          </div>
+          <div class="regime-row">
+            <span data-text="taxLabel">Total tax &amp; fees</span>
+            <strong id="csTaxVal" class="num" dir="ltr">€0</strong>
+          </div>
+          <div class="regime-row">
+            <span data-text="netRentLabel">Net annual rent</span>
+            <strong id="csNetVal" class="num" dir="ltr">€0</strong>
+          </div>
+          <div class="regime-row muted-row">
+            <span data-text="effRateLabel">Effective rate</span>
+            <span id="csEffVal" class="num" dir="ltr">0.0%</span>
+          </div>
+        </div>
+
+        <div id="irpefBox" class="regime-box" data-active="false">
+          <div class="regime-head">
+            <strong data-text="irpefCardTitle">Ordinary IRPEF</strong>
+            <span id="irpefRateBadge" class="rate-pill" dir="ltr">23%</span>
+          </div>
+          <div class="regime-row">
+            <span data-text="taxLabel">Total tax &amp; fees</span>
+            <strong id="irpefTaxVal" class="num" dir="ltr">€0</strong>
+          </div>
+          <div class="regime-row">
+            <span data-text="netRentLabel">Net annual rent</span>
+            <strong id="irpefNetVal" class="num" dir="ltr">€0</strong>
+          </div>
+          <div class="regime-row muted-row">
+            <span data-text="effRateLabel">Effective rate</span>
+            <span id="irpefEffVal" class="num" dir="ltr">0.0%</span>
+          </div>
+        </div>
+      </div>
+
+      <p id="incapienzaBanner" class="warn-note" hidden data-text="incapienzaWarn"></p>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="contractLabel">Rental contract type</span>
+        <div class="contract-grid" role="group">
+          <button type="button" class="seg-btn" data-contract="libero">
+            <strong data-text="contractLibero">Canone Libero (4+4)</strong>
+            <small data-text="contractLiberoSub">21% flat · 95% IRPEF</small>
+          </button>
+          <button type="button" class="seg-btn" data-contract="concordato">
+            <strong data-text="contractConcordato">Canone Concordato (3+2)</strong>
+            <small data-text="contractConcordatoSub">10% flat · 66.5% IRPEF</small>
+          </button>
+          <button type="button" class="seg-btn" data-contract="breve2">
+            <strong data-text="contractBreve2">Short-term 2nd+ (&lt;30d)</strong>
+            <small data-text="contractBreve2Sub">26% flat · €0 registro</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="rent" class="label" data-text="rentLabel">Monthly rent (EUR)</label>
+          <div class="stepper">
+            <button id="rentDown" type="button" aria-label="-50">−50</button>
+            <input id="rent" type="number" inputmode="numeric" min="100" max="20000" step="25" value="800">
+            <button id="rentUp" type="button" aria-label="+50">+50</button>
+          </div>
+          <input id="rentRange" type="range" min="200" max="3500" step="50" value="800" aria-label="Monthly rent slider">
+          <small id="rentEquiv" class="muted num"></small>
+        </div>
+
+        <div class="field">
+          <label for="income" class="label" data-text="otherIncomeLabel">Other annual IRPEF income</label>
+          <div class="stepper">
+            <button id="incomeDown" type="button" aria-label="-2000">−2k</button>
+            <input id="income" type="number" inputmode="numeric" min="0" max="300000" step="500" value="28000">
+            <button id="incomeUp" type="button" aria-label="+2000">+2k</button>
+          </div>
+          <input id="incomeRange" type="range" min="0" max="70000" step="1000" value="28000" aria-label="Other annual income slider">
+          <small id="incomeBracket" class="muted num"></small>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Annual Tax Burden by Other Income (€0–€70k)</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-cs"></i><span data-text="chartLegendCs">Cedolare Secca</span></span>
+          <span class="leg-item"><i class="swatch swatch-irpef"></i><span data-text="chartLegendIrpef">Ordinary IRPEF</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="compareSvg" viewBox="0 0 640 222" role="img" aria-label="Cedolare Secca vs Ordinary IRPEF tax comparison chart"></svg>
+      </div>
+
+      <h3 class="sub-heading" data-text="breakdownTitle">Ordinary IRPEF Breakdown</h3>
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdGross">Gross annual rent</span>
+          <strong id="bdGross" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span id="bdTaxableLabel">IRPEF taxable</span>
+          <strong id="bdTaxable" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdIrpef">Marginal IRPEF</span>
+          <strong id="bdIrpef" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span id="bdAddizLabel">Reg. + Mun. surtax</span>
+          <strong id="bdAddiz" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdRegistro">Registro (50%) + Bollo</span>
+          <strong id="bdRegistro" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span id="bdCsLabel">Cedolare Secca</span>
+          <strong id="bdCs" class="num accent-text" dir="ltr">€0</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="shareResult" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
+          <span data-text="shareResult">Share comparison</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Tax Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <section class="help-section">
+      <h3 data-text="scheduleHeading">IRPEF Rate Schedule &amp; Local Surtaxes</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-schedule="2026" data-text="schedule2026">2026 Legge di Bilancio (23% / 33% / 43%)</button>
+        <button type="button" class="rule-btn" data-schedule="2025" data-text="schedule2025">2025 Baseline (23% / 35% / 43%)</button>
+      </div>
+
+      <h3 data-text="addizionaliHeading">Addizionali Regionali + Comunali Estimate</h3>
+      <div class="pill-row addiz-row" role="group">
+        <button type="button" class="pill-sm" data-addiz="0">0%</button>
+        <button type="button" class="pill-sm" data-addiz="0.015">1.5%</button>
+        <button type="button" class="pill-sm" data-addiz="0.02">2.0%</button>
+        <button type="button" class="pill-sm" data-addiz="0.03">3.0%</button>
+      </div>
+
+      <label class="toggle-row" for="bolloToggle">
+        <input id="bolloToggle" type="checkbox" checked>
+        <span data-text="bolloLabel">Include €16 Imposta di Bollo in Ordinary IRPEF estimate</span>
+      </label>
+      <p data-text="scheduleNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=it-cedolare-secca&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Italy-specific app: UI supports Italian (it) + English (en).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "Cedolare Secca vs IRPEF",
+    "regionBadge": "IT Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Tax Rules",
+    "close": "Close",
+    "heroLabel": "Estimated annual tax difference",
+    "perYear": "/ yr",
+    "perMonth": "/ mo",
+    "statusCedolare": "Cedolare Secca saves",
+    "statusIrpef": "Ordinary IRPEF saves",
+    "statusTie": "Near break-even",
+    "subSaving": "{winner} saves ~{mo}/mo · {rateDiff} effective rate diff",
+    "subTie": "Difference under €30/yr — check ISTAT indexing & IRPEF deductions",
+    "winnerCs": "Cedolare Secca",
+    "winnerIrpef": "Ordinary IRPEF",
+    "csCardTitle": "Cedolare Secca (Flat)",
+    "irpefCardTitle": "Ordinary IRPEF",
+    "taxLabel": "Total tax & fees",
+    "netRentLabel": "Net annual rent",
+    "effRateLabel": "Effective rate",
+    "incapienzaWarn": "Note: With €0 other IRPEF income, choosing Cedolare Secca leaves you with no IRPEF tax capacity to claim renovation (50%/36%) or medical deductions.",
+    "contractLabel": "Rental contract type",
+    "contractLibero": "Canone Libero (4+4)",
+    "contractLiberoSub": "21% flat · 95% IRPEF",
+    "contractConcordato": "Canone Concordato (3+2)",
+    "contractConcordatoSub": "10% flat · 66.5% IRPEF",
+    "contractBreve2": "Short-term 2nd+ (<30d)",
+    "contractBreve2Sub": "26% flat · €0 registro",
+    "rentLabel": "Monthly rent (EUR)",
+    "rentAnnualEquiv": "= €{yr} gross rent / year",
+    "otherIncomeLabel": "Other annual IRPEF income",
+    "otherIncomeBracket": "IRPEF bracket on rent: {start}% → {end}%",
+    "chartTitle": "Annual Tax Burden by Other Income (€0–€70k)",
+    "chartLegendCs": "Cedolare Secca",
+    "chartLegendIrpef": "Ordinary IRPEF",
+    "chartAxisX": "Other income",
+    "breakdownTitle": "Ordinary IRPEF Breakdown (at current inputs)",
+    "bdGross": "Gross annual rent",
+    "bdTaxable": "IRPEF taxable ({pct}%)",
+    "bdIrpef": "Marginal IRPEF",
+    "bdAddizionali": "Reg. + Mun. surtax ({pct}%)",
+    "bdRegistro": "Registro (50% share) + Bollo",
+    "bdCsTax": "Cedolare Secca ({pct}%)",
+    "shareResult": "Share comparison",
+    "reset": "Reset",
+    "copied": "Comparison copied to clipboard.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (Italy 2025–2026 rules). Not official tax, legal, or financial advice.",
+    "scheduleHeading": "IRPEF Rate Schedule & Local Surtaxes",
+    "schedule2026": "2026 Legge di Bilancio (23% / 33% / 43%)",
+    "schedule2025": "2025 Baseline (23% / 35% / 43%)",
+    "addizionaliHeading": "Addizionali Regionali + Comunali Estimate",
+    "bolloLabel": "Include €16 Imposta di Bollo in Ordinary IRPEF estimate",
+    "scheduleNote": "Cedolare Secca (21% free market, 10% canone concordato in eligible high-tension municipalities, 26% short-term 2nd–4th property) replaces IRPEF, Addizionali, Imposta di Registro (2% split 50/50, min €67), and Bollo, but forbids annual ISTAT rent indexing.",
+    "regionHeading": "Applicable Region & Disclaimer",
+    "regionNotice": "Built strictly for Italian residential landlords (IT). Calculations model 2025–2026 Agenzia delle Entrate / Legge di Bilancio IRPEF brackets (23% ≤€28k, 33% or 35% €28k–€50k, 43% >€50k), 5% flat deduction (95% base) or 30% extra concordato deduction (66.5% base), and standard 50% landlord Imposta di Registro share. Local estimation only — verify with a Commercialista or CAF.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "shareTitle": "IT Cedolare Secca vs IRPEF",
+    "shareTemplate": "Cedolare Secca vs IRPEF (Italy {schedule})\nContract: {contract} · Rent: €{rent}/mo (€{gross}/yr)\nOther IRPEF income: €{other}/yr\nCedolare Secca ({csRate}%): €{csTax} tax → €{csNet} net\nOrdinary IRPEF: €{irpefTax} total cost → €{irpefNet} net\nResult: {outcome}"
+  },
+  "it": {
+    "name": "Italiano",
+    "appTitle": "Cedolare Secca vs IRPEF",
+    "regionBadge": "Solo Italia",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida e Regole Fiscali",
+    "close": "Chiudi",
+    "heroLabel": "Differenza fiscale annua stimata",
+    "perYear": "/ anno",
+    "perMonth": "/ mese",
+    "statusCedolare": "Conviene la Cedolare Secca",
+    "statusIrpef": "Conviene l’IRPEF Ordinaria",
+    "statusTie": "Sostanziale pareggio",
+    "subSaving": "{winner}: risparmio ~{mo}/mese · {rateDiff} di aliquota effettiva",
+    "subTie": "Differenza sotto €30/anno — valuta rivalutazione ISTAT e detrazioni IRPEF",
+    "winnerCs": "Cedolare Secca",
+    "winnerIrpef": "IRPEF Ordinaria",
+    "csCardTitle": "Cedolare Secca (Fissa)",
+    "irpefCardTitle": "IRPEF Ordinaria",
+    "taxLabel": "Imposte e spese totali",
+    "netRentLabel": "Affitto netto annuo",
+    "effRateLabel": "Aliquota effettiva",
+    "incapienzaWarn": "Nota: con €0 di altri redditi IRPEF, scegliendo la Cedolare Secca perdi la capienza IRPEF per detrarre ristrutturazioni (50%/36%) o spese mediche.",
+    "contractLabel": "Tipologia di contratto",
+    "contractLibero": "Canone Libero (4+4)",
+    "contractLiberoSub": "21% fissa · 95% IRPEF",
+    "contractConcordato": "Canone Concordato (3+2)",
+    "contractConcordatoSub": "10% fissa · 66,5% IRPEF",
+    "contractBreve2": "Affitto Breve 2ª+ (<30gg)",
+    "contractBreve2Sub": "26% fissa · €0 registro",
+    "rentLabel": "Canone mensile (EUR)",
+    "rentAnnualEquiv": "= €{yr} canone lordo / anno",
+    "otherIncomeLabel": "Altri redditi IRPEF annui",
+    "otherIncomeBracket": "Scaglione IRPEF sul canone: {start}% → {end}%",
+    "chartTitle": "Imposte annue al variare di altri redditi (€0–€70k)",
+    "chartLegendCs": "Cedolare Secca",
+    "chartLegendIrpef": "IRPEF Ordinaria",
+    "chartAxisX": "Altri redditi",
+    "breakdownTitle": "Dettaglio IRPEF Ordinaria (parametri attuali)",
+    "bdGross": "Canone lordo annuo",
+    "bdTaxable": "Imponibile IRPEF ({pct}%)",
+    "bdIrpef": "IRPEF marginale",
+    "bdAddizionali": "Addizionali reg.+com. ({pct}%)",
+    "bdRegistro": "Registro (quota 50%) + Bollo",
+    "bdCsTax": "Cedolare Secca ({pct}%)",
+    "shareResult": "Condividi confronto",
+    "reset": "Azzera",
+    "copied": "Confronto copiato negli appunti.",
+    "copyFallback": "Copia non riuscita. Seleziona e copia i dati dallo schermo.",
+    "resetDone": "Valori ripristinati.",
+    "undo": "Annulla",
+    "disclaimerShort": "Solo stima locale (normativa Italia 2025–2026). Non costituisce consulenza fiscale o legale.",
+    "scheduleHeading": "Aliquote IRPEF e Addizionali Locali",
+    "schedule2026": "Legge di Bilancio 2026 (23% / 33% / 43%)",
+    "schedule2025": "Aliquote 2025 (23% / 35% / 43%)",
+    "addizionaliHeading": "Stima Addizionali Regionali + Comunali",
+    "bolloLabel": "Includi €16 di Imposta di Bollo nel regime IRPEF ordinario",
+    "scheduleNote": "La Cedolare Secca (21% libero, 10% concordato nei comuni ad alta tensione abitativa, 26% locazioni brevi dalla 2ª casa) sostituisce IRPEF, addizionali, imposta di registro (2% divisa al 50%, min €67) e bollo, ma esclude l’aggiornamento ISTAT del canone.",
+    "regionHeading": "Ambito Territoriale e Avvertenze",
+    "regionNotice": "Strumento dedicato esclusivamente ai proprietari di immobili abitativi in Italia (IT). Modella gli scaglioni IRPEF 2025–2026 (23% fino a €28k, 33% o 35% €28k–€50k, 43% oltre €50k), la deduzione forfettaria del 5% (base 95%) o ulteriore 30% per canone concordato (base 66,5%) e la quota locatore del 50% sull’imposta di registro. Solo stima indicativa: verifica sempre con un Commercialista o CAF.",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "moreApps": "Altre app di TaiOne ↗",
+    "moreAppsAria": "Altre app di TaiOne (si apre in una nuova scheda)",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "shareTitle": "Cedolare Secca vs IRPEF (Italia)",
+    "shareTemplate": "Cedolare Secca vs IRPEF (Italia {schedule})\nContratto: {contract} · Canone: €{rent}/mese (€{gross}/anno)\nAltri redditi IRPEF: €{other}/anno\nCedolare Secca ({csRate}%): €{csTax} imposta → €{csNet} netto\nIRPEF Ordinaria: €{irpefTax} totale → €{irpefNet} netto\nEsito: {outcome}"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Italian Landlord Tax Engine: Cedolare Secca vs Ordinary IRPEF (2025-2026)
+// Supports:
+//   - Canone Libero (4+4): Cedolare 21% | IRPEF 95% base | Registro 2% (50% landlord, min €67)
+//   - Canone Concordato (3+2 / Studenti / Transitorio): Cedolare 10% | IRPEF 66.5% base (5% + 30%) | Registro 2% on 70% (50% landlord, min €67)
+//   - Locazione Breve 2nd+ property (<30 days): Cedolare 26% | IRPEF 95% base | Registro €0
+// IRPEF Schedules:
+//   - 2026 Legge di Bilancio: 23% <= €28k, 33% (€28k-€50k], 43% > €50k
+//   - 2025 Baseline:          23% <= €28k, 35% (€28k-€50k], 43% > €50k
+
+const CHART_MIN_INCOME = 0;
+const CHART_MAX_INCOME = 70000;
+const CHART_STEP = 1000;
+
+const CONTRACT_SPECS = Object.freeze({
+  libero: Object.freeze({
+    csRate: 0.21,
+    irpefTaxableFactor: 0.95,
+    registroBaseFactor: 1.0,
+    hasRegistro: true
+  }),
+  concordato: Object.freeze({
+    csRate: 0.10,
+    irpefTaxableFactor: 0.665,
+    registroBaseFactor: 0.70,
+    hasRegistro: true
+  }),
+  breve2: Object.freeze({
+    csRate: 0.26,
+    irpefTaxableFactor: 0.95,
+    registroBaseFactor: 0,
+    hasRegistro: false
+  })
+});
+
+const IRPEF_SCHEDULES = Object.freeze({
+  '2026': Object.freeze([
+    { upTo: 28000, rate: 0.23 },
+    { upTo: 50000, rate: 0.33 },
+    { upTo: Infinity, rate: 0.43 }
+  ]),
+  '2025': Object.freeze([
+    { upTo: 28000, rate: 0.23 },
+    { upTo: 50000, rate: 0.35 },
+    { upTo: Infinity, rate: 0.43 }
+  ])
+});
+
+function clamp(n, min, max, fallback) {
+  const num = Number(n);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(max, Math.max(min, num));
+}
+
+function normalizeConfig(raw = {}) {
+  const contractType = Object.hasOwn(CONTRACT_SPECS, raw.contractType) ? raw.contractType : 'libero';
+  const irpefSchedule = raw.irpefSchedule === '2025' ? '2025' : '2026';
+  const addizionaliRate = clamp(raw.addizionaliRate, 0, 0.05, 0.02);
+  const monthlyRent = Math.round(clamp(raw.monthlyRent, 100, 20000, 800));
+  const otherIncome = Math.round(clamp(raw.otherIncome, 0, 300000, 28000));
+  const includeBollo = raw.includeBollo !== false;
+  return {
+    schemaVersion: 1,
+    monthlyRent,
+    otherIncome,
+    contractType,
+    irpefSchedule,
+    addizionaliRate: Math.round(addizionaliRate * 1000) / 1000,
+    includeBollo
+  };
+}
+
+function computeProgressiveIrpef(income, scheduleKey = '2026') {
+  const taxable = Math.max(0, Number(income) || 0);
+  const brackets = IRPEF_SCHEDULES[scheduleKey] || IRPEF_SCHEDULES['2026'];
+  let tax = 0;
+  let prev = 0;
+  for (const b of brackets) {
+    if (taxable <= prev) break;
+    const span = Math.min(taxable, b.upTo) - prev;
+    tax += span * b.rate;
+    prev = b.upTo;
+  }
+  return tax;
+}
+
+function marginalBracketRate(income, scheduleKey = '2026') {
+  const val = Math.max(0, Number(income) || 0);
+  const brackets = IRPEF_SCHEDULES[scheduleKey] || IRPEF_SCHEDULES['2026'];
+  for (const b of brackets) {
+    if (val < b.upTo) return b.rate;
+  }
+  return brackets[brackets.length - 1].rate;
+}
+
+function evaluateScenario(rawConfig) {
+  const cfg = normalizeConfig(rawConfig);
+  const spec = CONTRACT_SPECS[cfg.contractType];
+  const grossAnnual = cfg.monthlyRent * 12;
+
+  // 1. Cedolare Secca: flat tax on 100% gross rent; exempts addizionali, registro, bollo.
+  const csTax = grossAnnual * spec.csRate;
+  const csNet = grossAnnual - csTax;
+  const csEffectiveRate = grossAnnual > 0 ? csTax / grossAnnual : 0;
+
+  // 2. Ordinary IRPEF: marginal tax on reduced taxable base + regional/municipal surtax + 50% registro (+ bollo share).
+  const rentalTaxable = grossAnnual * spec.irpefTaxableFactor;
+  const irpefBefore = computeProgressiveIrpef(cfg.otherIncome, cfg.irpefSchedule);
+  const irpefAfter = computeProgressiveIrpef(cfg.otherIncome + rentalTaxable, cfg.irpefSchedule);
+  const marginalIrpef = irpefAfter - irpefBefore;
+  const addizionali = rentalTaxable * cfg.addizionaliRate;
+
+  const registroTotal = spec.hasRegistro
+    ? Math.max(67, Math.round(grossAnnual * spec.registroBaseFactor * 0.02))
+    : 0;
+  const registroLandlord = registroTotal * 0.5;
+  // Standard €16 imposta di bollo (split 50/50 -> €8 landlord share, or €16 minimum contract stamp).
+  const bolloLandlord = spec.hasRegistro && cfg.includeBollo ? 16 : 0;
+
+  const irpefTotalCost = marginalIrpef + addizionali + registroLandlord + bolloLandlord;
+  const irpefNet = grossAnnual - irpefTotalCost;
+  const irpefEffectiveRate = grossAnnual > 0 ? irpefTotalCost / grossAnnual : 0;
+
+  const annualSavings = irpefTotalCost - csTax; // > 0 means Cedolare Secca saves money
+  const monthlySavings = annualSavings / 12;
+  const winner = Math.abs(annualSavings) < 30
+    ? 'tie'
+    : annualSavings > 0 ? 'cedolare' : 'irpef';
+
+  // Effective IRPEF marginal bracket covering this rent
+  const startBracket = marginalBracketRate(cfg.otherIncome, cfg.irpefSchedule);
+  const endBracket = marginalBracketRate(cfg.otherIncome + rentalTaxable, cfg.irpefSchedule);
+
+  // Incapienza IRPEF trap warning: €0 other IRPEF income cannot utilize renovation/medical IRPEF deductions under Cedolare
+  const incapienzaWarning = cfg.otherIncome === 0 && winner === 'cedolare';
+
+  return {
+    config: cfg,
+    grossAnnual,
+    cs: {
+      rate: spec.csRate,
+      tax: csTax,
+      net: csNet,
+      effectiveRate: csEffectiveRate
+    },
+    irpef: {
+      taxableFactor: spec.irpefTaxableFactor,
+      taxableBase: rentalTaxable,
+      marginalIrpef,
+      addizionali,
+      registroTotal,
+      registroLandlord,
+      bolloLandlord,
+      totalCost: irpefTotalCost,
+      net: irpefNet,
+      effectiveRate: irpefEffectiveRate,
+      startBracket,
+      endBracket
+    },
+    annualSavings,
+    monthlySavings,
+    winner,
+    incapienzaWarning
+  };
+}
+
+function buildComparisonCurve(rawConfig) {
+  const cfg = normalizeConfig(rawConfig);
+  const points = [];
+  for (let inc = CHART_MIN_INCOME; inc <= CHART_MAX_INCOME; inc += CHART_STEP) {
+    const res = evaluateScenario({ ...cfg, otherIncome: inc });
+    points.push({
+      otherIncome: inc,
+      csTax: res.cs.tax,
+      irpefCost: res.irpef.totalCost,
+      csNet: res.cs.net,
+      irpefNet: res.irpef.net
+    });
+  }
+  return points;
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    CHART_MIN_INCOME,
+    CHART_MAX_INCOME,
+    CHART_STEP,
+    CONTRACT_SPECS,
+    IRPEF_SCHEDULES,
+    normalizeConfig,
+    computeProgressiveIrpef,
+    marginalBracketRate,
+    evaluateScenario,
+    buildComparisonCurve
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'it-cedolare-secca.language';
+const stateKey = 'it-cedolare-secca.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  monthlyRent: 800,
+  otherIncome: 28000,
+  contractType: 'libero',
+  irpefSchedule: '2026',
+  addizionaliRate: 0.02,
+  includeBollo: true
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatEur(amount) {
+  return '€' + Math.round(amount).toLocaleString('en-US');
+}
+
+function formatPct(rate) {
+  return (rate * 100).toFixed(1) + '%';
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const more = el('moreApps');
+  if (more && t.moreAppsAria) more.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'it-cedolare-secca', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(storageKey, choice);
+    else localStorage.removeItem(storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderChart(result) {
+  const svg = el('compareSvg');
+  if (!svg) return;
+  const W = 640;
+  const H = 222;
+  const pad = { top: 26, right: 20, bottom: 28, left: 56 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const curve = buildComparisonCurve(state);
+  const maxYRaw = Math.max(
+    1000,
+    ...curve.map(p => Math.max(p.csTax, p.irpefCost))
+  );
+  const yStep = maxYRaw > 12000 ? 4000 : maxYRaw > 5000 ? 2000 : 1000;
+  const maxY = Math.ceil((maxYRaw * 1.12) / yStep) * yStep;
+
+  const xOf = inc => pad.left + ((Math.min(CHART_MAX_INCOME, Math.max(CHART_MIN_INCOME, inc)) - CHART_MIN_INCOME) / (CHART_MAX_INCOME - CHART_MIN_INCOME)) * plotW;
+  const yOf = val => pad.top + (1 - Math.min(maxY, Math.max(0, val)) / maxY) * plotH;
+
+  const nodes = [];
+
+  // Horizontal gridlines
+  for (let yVal = 0; yVal <= maxY; yVal += yStep) {
+    const y = yOf(yVal);
+    nodes.push(svgEl('line', {
+      x1: pad.left, y1: y, x2: W - pad.right, y2: y,
+      stroke: '#e2e0d5', 'stroke-width': 1
+    }));
+    const label = yVal === 0 ? '€0' : '€' + (yVal >= 1000 ? (yVal / 1000) + 'k' : yVal);
+    nodes.push(svgEl('text', {
+      x: pad.left - 8, y: y + 4,
+      'text-anchor': 'end', fill: '#5b665e', 'font-size': 11
+    }, label));
+  }
+
+  // X-axis ticks (0k .. 70k)
+  for (let inc = 0; inc <= CHART_MAX_INCOME; inc += 10000) {
+    const x = xOf(inc);
+    nodes.push(svgEl('text', {
+      x, y: H - 8, 'text-anchor': 'middle', fill: '#5b665e', 'font-size': 11
+    }, '€' + (inc / 1000) + 'k'));
+  }
+
+  // Bracket markers (€28k and €50k)
+  for (const bVal of [28000, 50000]) {
+    const x = xOf(bVal);
+    nodes.push(svgEl('line', {
+      x1: x, y1: pad.top, x2: x, y2: H - pad.bottom,
+      stroke: '#c6c3b6', 'stroke-width': 1, 'stroke-dasharray': '3 3'
+    }));
+    nodes.push(svgEl('text', {
+      x, y: 16, 'text-anchor': 'middle', fill: '#5b665e', 'font-size': 10.5, 'font-weight': 600
+    }, '€' + (bVal / 1000) + 'k'));
+  }
+
+  // Cedolare Secca flat line
+  const csPts = curve.map(p => `${xOf(p.otherIncome).toFixed(1)},${yOf(p.csTax).toFixed(1)}`).join(' ');
+  nodes.push(svgEl('polyline', {
+    fill: 'none', stroke: '#2f5746', 'stroke-width': 2.6,
+    'stroke-linejoin': 'round', points: csPts
+  }));
+
+  // Ordinary IRPEF stepped curve
+  const irpefPts = curve.map(p => `${xOf(p.otherIncome).toFixed(1)},${yOf(p.irpefCost).toFixed(1)}`).join(' ');
+  nodes.push(svgEl('polyline', {
+    fill: 'none', stroke: '#9b4827', 'stroke-width': 2.6,
+    'stroke-linejoin': 'round', points: irpefPts
+  }));
+
+  // Active otherIncome cursor (clamped to chart max for dot display)
+  const clampedX = Math.min(CHART_MAX_INCOME, Math.max(CHART_MIN_INCOME, state.otherIncome));
+  const cx = xOf(clampedX);
+  nodes.push(svgEl('line', {
+    x1: cx, y1: pad.top, x2: cx, y2: H - pad.bottom,
+    stroke: '#252f28', 'stroke-width': 1, 'stroke-opacity': 0.35
+  }));
+  nodes.push(svgEl('circle', {
+    cx, cy: yOf(result.cs.tax), r: 5,
+    fill: '#2f5746', stroke: '#fffef9', 'stroke-width': 2
+  }));
+  nodes.push(svgEl('circle', {
+    cx, cy: yOf(result.irpef.totalCost), r: 5,
+    fill: '#9b4827', stroke: '#fffef9', 'stroke-width': 2
+  }));
+
+  svg.replaceChildren(...nodes);
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const result = evaluateScenario(state);
+  state = result.config;
+
+  // Hero status & metrics
+  const pill = el('statusPill');
+  const statusMap = {
+    cedolare: t.statusCedolare,
+    irpef: t.statusIrpef,
+    tie: t.statusTie
+  };
+  pill.dataset.status = result.winner;
+  pill.textContent = statusMap[result.winner];
+
+  const absSave = Math.abs(result.annualSavings);
+  const absMonthly = Math.abs(result.monthlySavings);
+  el('heroSaving').textContent = (result.winner === 'tie' ? '±' : '+') + formatEur(absSave) + ' ' + t.perYear;
+
+  if (result.winner === 'tie') {
+    el('heroSub').textContent = t.subTie;
+  } else {
+    const winnerName = result.winner === 'cedolare' ? t.winnerCs : t.winnerIrpef;
+    const rateDiff = Math.abs(result.irpef.effectiveRate - result.cs.effectiveRate);
+    el('heroSub').textContent = t.subSaving
+      .replace('{winner}', winnerName)
+      .replace('{mo}', formatEur(absMonthly))
+      .replace('{rateDiff}', formatPct(rateDiff));
+  }
+
+  // Comparison pair
+  el('csBox').dataset.active = String(result.winner === 'cedolare');
+  el('irpefBox').dataset.active = String(result.winner === 'irpef');
+
+  el('csRateBadge').textContent = Math.round(result.cs.rate * 100) + '%';
+  el('csTaxVal').textContent = formatEur(result.cs.tax);
+  el('csNetVal').textContent = formatEur(result.cs.net);
+  el('csEffVal').textContent = formatPct(result.cs.effectiveRate);
+
+  const startPct = Math.round(result.irpef.startBracket * 100);
+  const endPct = Math.round(result.irpef.endBracket * 100);
+  el('irpefRateBadge').textContent = startPct === endPct ? `${startPct}%` : `${startPct}–${endPct}%`;
+  el('irpefTaxVal').textContent = formatEur(result.irpef.totalCost);
+  el('irpefNetVal').textContent = formatEur(result.irpef.net);
+  el('irpefEffVal').textContent = formatPct(result.irpef.effectiveRate);
+
+  el('incapienzaBanner').hidden = !result.incapienzaWarning;
+
+  // Segmented active states
+  for (const btn of document.querySelectorAll('[data-contract]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.contract === state.contractType));
+  }
+  for (const btn of document.querySelectorAll('[data-schedule]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.schedule === state.irpefSchedule));
+  }
+  for (const btn of document.querySelectorAll('[data-addiz]')) {
+    btn.setAttribute('aria-pressed', String(Math.abs(Number(btn.dataset.addiz) - state.addizionaliRate) < 0.0005));
+  }
+  const bolloToggle = el('bolloToggle');
+  if (bolloToggle) bolloToggle.checked = state.includeBollo;
+
+  // Inputs sync
+  const rentInput = el('rent');
+  if (document.activeElement !== rentInput) rentInput.value = String(state.monthlyRent);
+  el('rentRange').value = String(Math.min(3500, Math.max(200, state.monthlyRent)));
+  el('rentEquiv').textContent = t.rentAnnualEquiv.replace('{yr}', Math.round(result.grossAnnual).toLocaleString('en-US'));
+
+  const incInput = el('income');
+  if (document.activeElement !== incInput) incInput.value = String(state.otherIncome);
+  el('incomeRange').value = String(Math.min(70000, Math.max(0, state.otherIncome)));
+  el('incomeBracket').textContent = t.otherIncomeBracket
+    .replace('{start}', String(startPct))
+    .replace('{end}', String(endPct));
+
+  // Breakdown grid
+  const taxablePct = +(result.irpef.taxableFactor * 100).toFixed(1);
+  const addizPct = +(state.addizionaliRate * 100).toFixed(1);
+  const csPct = Math.round(result.cs.rate * 100);
+  el('bdGross').textContent = formatEur(result.grossAnnual);
+  el('bdTaxableLabel').textContent = t.bdTaxable.replace('{pct}', String(taxablePct));
+  el('bdTaxable').textContent = formatEur(result.irpef.taxableBase);
+  el('bdIrpef').textContent = formatEur(result.irpef.marginalIrpef);
+  el('bdAddizLabel').textContent = t.bdAddizionali.replace('{pct}', String(addizPct));
+  el('bdAddiz').textContent = formatEur(result.irpef.addizionali);
+  el('bdRegistro').textContent = formatEur(result.irpef.registroLandlord + result.irpef.bolloLandlord);
+  el('bdCsLabel').textContent = t.bdCsTax.replace('{pct}', String(csPct));
+  el('bdCs').textContent = formatEur(result.cs.tax);
+
+  renderChart(result);
+}
+
+// Event wiring
+for (const btn of document.querySelectorAll('[data-contract]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, contractType: btn.dataset.contract });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-schedule]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, irpefSchedule: btn.dataset.schedule });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-addiz]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, addizionaliRate: Number(btn.dataset.addiz) });
+    saveState();
+    render();
+  };
+}
+
+el('bolloToggle').onchange = () => {
+  state = normalizeConfig({ ...state, includeBollo: el('bolloToggle').checked });
+  saveState();
+  render();
+};
+
+function updateRent(next) {
+  state = normalizeConfig({ ...state, monthlyRent: next });
+  saveState();
+  render();
+}
+
+el('rentDown').onclick = () => updateRent(state.monthlyRent - 50);
+el('rentUp').onclick = () => updateRent(state.monthlyRent + 50);
+el('rent').oninput = () => {
+  const v = Number(el('rent').value);
+  if (Number.isFinite(v) && v >= 100) updateRent(v);
+};
+el('rent').onblur = () => { el('rent').value = String(state.monthlyRent); };
+el('rentRange').oninput = () => updateRent(Number(el('rentRange').value));
+
+function updateIncome(next) {
+  state = normalizeConfig({ ...state, otherIncome: next });
+  saveState();
+  render();
+}
+
+el('incomeDown').onclick = () => updateIncome(Math.max(0, state.otherIncome - 2000));
+el('incomeUp').onclick = () => updateIncome(Math.min(300000, state.otherIncome + 2000));
+el('income').oninput = () => {
+  const v = Number(el('income').value);
+  if (Number.isFinite(v) && v >= 0) updateIncome(v);
+};
+el('income').onblur = () => { el('income').value = String(state.otherIncome); };
+el('incomeRange').oninput = () => updateIncome(Number(el('incomeRange').value));
+
+// Scrub SVG chart directly to inspect other income
+function scrubSvg(clientX) {
+  const svg = el('compareSvg');
+  if (!svg) return;
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width) return;
+  const svgX = ((clientX - rect.left) / rect.width) * 640;
+  const t = Math.max(0, Math.min(1, (svgX - 56) / (640 - 56 - 20)));
+  const inc = Math.round((t * CHART_MAX_INCOME) / 1000) * 1000;
+  updateIncome(inc);
+}
+
+el('compareSvg').addEventListener('pointerdown', e => {
+  scrubSvg(e.clientX);
+});
+
+el('shareResult').onclick = async () => {
+  const code = currentLang();
+  const t = messages[code];
+  const res = evaluateScenario(state);
+  const contractNames = {
+    libero: t.contractLibero,
+    concordato: t.contractConcordato,
+    breve2: t.contractBreve2
+  };
+  const outcome = res.winner === 'tie'
+    ? t.statusTie
+    : (res.winner === 'cedolare' ? t.statusCedolare : t.statusIrpef) +
+      ' ' + formatEur(Math.abs(res.annualSavings)) + ' ' + t.perYear;
+  const summary = t.shareTemplate
+    .replace('{schedule}', state.irpefSchedule)
+    .replace('{contract}', contractNames[state.contractType])
+    .replace('{rent}', state.monthlyRent.toLocaleString('en-US'))
+    .replace('{gross}', Math.round(res.grossAnnual).toLocaleString('en-US'))
+    .replace('{other}', state.otherIncome.toLocaleString('en-US'))
+    .replace('{csRate}', String(Math.round(res.cs.rate * 100)))
+    .replace('{csTax}', Math.round(res.cs.tax).toLocaleString('en-US'))
+    .replace('{csNet}', Math.round(res.cs.net).toLocaleString('en-US'))
+    .replace('{irpefTax}', Math.round(res.irpef.totalCost).toLocaleString('en-US'))
+    .replace('{irpefNet}', Math.round(res.irpef.net).toLocaleString('en-US'))
+    .replace('{outcome}', outcome);
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: t.shareTitle, text: summary });
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(summary);
+      showToast(t.copied);
+    } else {
+      showToast(t.copyFallback);
+    }
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+// Global keyboard shortcut '?' to open Help when not typing in an input
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+// Global error boundary fallback
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+</body>
+</html>
