@@ -47,3 +47,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs it-cedolare-secca
 ## 已知限制與下一步
 - 各市鎮 Addizionali 稅率與特例扣除（如歷史古蹟或特定津貼）依當地規定略有不同，本試算提供 0%–3% 可調估計值。
 - 待 GH 發布員統一建倉與上架；日後轉正（移除 `Beta`）前須補齊全 18 語系 UI 與 5 角色黑盒假人驗貨（Persona QA）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T23:15:28.986Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/it-cedolare-secca（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/it-cedolare-secca/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs it-cedolare-secca --sync --queue` 投遞至 `webApps` 待合批收錄。
