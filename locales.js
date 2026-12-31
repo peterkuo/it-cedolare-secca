@@ -90,7 +90,8 @@ const messages = {
     "updated": "Update saved. It will apply next time you open the app.",
     "updateFailed": "Update failed. Try again when online.",
     "shareTitle": "IT Cedolare Secca vs IRPEF",
-    "shareTemplate": "Cedolare Secca vs IRPEF (Italy {schedule})\nContract: {contract} · Rent: €{rent}/mo (€{gross}/yr)\nOther IRPEF income: €{other}/yr\nCedolare Secca ({csRate}%): €{csTax} tax → €{csNet} net\nOrdinary IRPEF: €{irpefTax} total cost → €{irpefNet} net\nResult: {outcome}"
+    "shareTemplate": "Cedolare Secca vs IRPEF (Italy {schedule})\nContract: {contract} · Rent: €{rent}/mo (€{gross}/yr)\nOther IRPEF income: €{other}/yr\nCedolare Secca ({csRate}%): €{csTax} tax → €{csNet} net\nOrdinary IRPEF: €{irpefTax} total cost → €{irpefNet} net\nResult: {outcome}",
+    "shareApp": "Share this app"
   },
   "it": {
     "name": "Italiano",
@@ -179,7 +180,8 @@ const messages = {
     "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
     "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
     "shareTitle": "Cedolare Secca vs IRPEF (Italia)",
-    "shareTemplate": "Cedolare Secca vs IRPEF (Italia {schedule})\nContratto: {contract} · Canone: €{rent}/mese (€{gross}/anno)\nAltri redditi IRPEF: €{other}/anno\nCedolare Secca ({csRate}%): €{csTax} imposta → €{csNet} netto\nIRPEF Ordinaria: €{irpefTax} totale → €{irpefNet} netto\nEsito: {outcome}"
+    "shareTemplate": "Cedolare Secca vs IRPEF (Italia {schedule})\nContratto: {contract} · Canone: €{rent}/mese (€{gross}/anno)\nAltri redditi IRPEF: €{other}/anno\nCedolare Secca ({csRate}%): €{csTax} imposta → €{csNet} netto\nIRPEF Ordinaria: €{irpefTax} totale → €{irpefNet} netto\nEsito: {outcome}",
+    "shareApp": "Condividi questa app"
   }
 };
 

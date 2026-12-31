@@ -857,6 +857,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
     <p data-text="fixedVersion"></p>
 
     <footer>
+      <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
@@ -891,7 +892,7 @@ SOFTWARE.</pre></details>
     <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -986,7 +987,8 @@ const messages = {
     "updated": "Update saved. It will apply next time you open the app.",
     "updateFailed": "Update failed. Try again when online.",
     "shareTitle": "IT Cedolare Secca vs IRPEF",
-    "shareTemplate": "Cedolare Secca vs IRPEF (Italy {schedule})\nContract: {contract} · Rent: €{rent}/mo (€{gross}/yr)\nOther IRPEF income: €{other}/yr\nCedolare Secca ({csRate}%): €{csTax} tax → €{csNet} net\nOrdinary IRPEF: €{irpefTax} total cost → €{irpefNet} net\nResult: {outcome}"
+    "shareTemplate": "Cedolare Secca vs IRPEF (Italy {schedule})\nContract: {contract} · Rent: €{rent}/mo (€{gross}/yr)\nOther IRPEF income: €{other}/yr\nCedolare Secca ({csRate}%): €{csTax} tax → €{csNet} net\nOrdinary IRPEF: €{irpefTax} total cost → €{irpefNet} net\nResult: {outcome}",
+    "shareApp": "Share this app"
   },
   "it": {
     "name": "Italiano",
@@ -1075,7 +1077,8 @@ const messages = {
     "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
     "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
     "shareTitle": "Cedolare Secca vs IRPEF (Italia)",
-    "shareTemplate": "Cedolare Secca vs IRPEF (Italia {schedule})\nContratto: {contract} · Canone: €{rent}/mese (€{gross}/anno)\nAltri redditi IRPEF: €{other}/anno\nCedolare Secca ({csRate}%): €{csTax} imposta → €{csNet} netto\nIRPEF Ordinaria: €{irpefTax} totale → €{irpefNet} netto\nEsito: {outcome}"
+    "shareTemplate": "Cedolare Secca vs IRPEF (Italia {schedule})\nContratto: {contract} · Canone: €{rent}/mese (€{gross}/anno)\nAltri redditi IRPEF: €{other}/anno\nCedolare Secca ({csRate}%): €{csTax} imposta → €{csNet} netto\nIRPEF Ordinaria: €{irpefTax} totale → €{irpefNet} netto\nEsito: {outcome}",
+    "shareApp": "Condividi questa app"
   }
 };
 
@@ -1780,6 +1783,20 @@ window.addEventListener('unhandledrejection', () => {
 });
 
 translate();
+
+;(() => {
+  const b = typeof document !== 'undefined' && document.getElementById('helpShareApp');
+  if (!b || b.dataset.boundShareApp) return;
+  b.dataset.boundShareApp = '1';
+  b.addEventListener('click', async () => {
+    const u = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : location.href;
+    const title = document.title || '';
+    try {
+      if (navigator.share) { await navigator.share({ title, url: u }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
+  });
+})();
 </script>
 </body>
 </html>
