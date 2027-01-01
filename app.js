@@ -1,502 +1,481 @@
 'use strict';
 
-const el = id => document.getElementById(id);
-const storageKey = 'it-cedolare-secca.language';
-const stateKey = 'it-cedolare-secca.state.v1';
-const language = el('language');
-const dialog = document.querySelector('dialog');
-const toast = el('toast');
-const toastText = el('toastText');
-const undoBtn = el('undoBtn');
+(() => {
+  const calc = globalThis.itCedolareSeccaCalc;
+  const shell = globalThis.calcKitShell;
+  const desc = globalThis.CalculatorDescriptor;
+  if (!calc || !shell || !desc) return;
 
-const DEFAULT_STATE = Object.freeze({
-  schemaVersion: 1,
-  monthlyRent: 800,
-  otherIncome: 28000,
-  contractType: 'libero',
-  irpefSchedule: '2026',
-  addizionaliRate: 0.02,
-  includeBollo: true
-});
-
-let state = loadState();
-let lastUndoSnapshot = null;
-let toastTimer = 0;
-
-function showToast(message, options = {}) {
-  if (!toast || !toastText) return;
-  const durationMs = options.durationMs ?? 1800;
-  clearTimeout(toastTimer);
-  toastText.textContent = String(message ?? '');
-  if (options.canUndo && undoBtn) {
-    undoBtn.hidden = false;
-    toast.classList.add('has-action');
-  } else if (undoBtn) {
-    undoBtn.hidden = true;
-    toast.classList.remove('has-action');
-  }
-  if (typeof toast.showPopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    try { toast.showPopover(); } catch {}
-  }
-  toast.classList.add('show');
-  toastTimer = setTimeout(() => {
-    toast.classList.remove('show', 'has-action');
-    if (undoBtn) undoBtn.hidden = true;
-    if (typeof toast.hidePopover === 'function') {
-      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    }
-  }, durationMs);
-}
-
-function loadState() {
-  try {
-    const raw = localStorage.getItem(stateKey);
-    if (!raw) return normalizeConfig(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
-    return normalizeConfig(parsed);
-  } catch {
-    return normalizeConfig(DEFAULT_STATE);
-  }
-}
-
-function saveState() {
-  try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
-  } catch {
-    // Ignore storage quota or private mode restrictions cleanly.
-  }
-}
-
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
-language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
-
-function currentLang() {
-  return choice || detectLanguage(navigator.languages, navigator.language);
-}
-
-function formatEur(amount) {
-  return '€' + Math.round(amount).toLocaleString('en-US');
-}
-
-function formatPct(rate) {
-  return (rate * 100).toFixed(1) + '%';
-}
-
-function translate() {
-  const code = currentLang();
-  const t = messages[code];
-  document.documentElement.lang = code;
-  document.documentElement.dir = 'ltr';
-  document.title = t.appTitle;
-  el('appTitle').textContent = t.appTitle;
-  language.options[0].textContent = t.auto;
-  language.value = choice || 'auto';
-  for (const id of ['language', 'help', 'close']) {
-    const node = el(id);
-    if (node) node.setAttribute('aria-label', t[id]);
-  }
-  for (const node of document.querySelectorAll('[data-text]')) {
-    const key = node.dataset.text;
-    if (Object.hasOwn(t, key)) node.textContent = t[key];
-  }
-  const more = el('moreApps');
-  if (more && t.moreAppsAria) more.setAttribute('aria-label', t.moreAppsAria);
-  const fb = el('feedback');
-  if (fb) {
-    const ver = typeof RELEASE === 'string' ? RELEASE : '';
-    const params = new URLSearchParams({ app: 'it-cedolare-secca', v: ver, lang: code });
-    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
-  }
-  render();
-}
-
-language.onchange = () => {
-  choice = matchLanguage(language.value);
-  try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
-  } catch {}
-  if (location.protocol !== 'file:') {
-    const url = new URL(location.href);
-    url.searchParams.delete('lang');
-    history.replaceState(null, '', url);
-  }
-  translate();
-};
-
-window.addEventListener('languagechange', () => { if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-
-function svgEl(tag, attrs = {}, text = '') {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-  if (text) node.textContent = text;
-  return node;
-}
-
-function renderChart(result) {
-  const svg = el('compareSvg');
-  if (!svg) return;
-  const W = 640;
-  const H = 222;
-  const pad = { top: 26, right: 20, bottom: 28, left: 56 };
-  const plotW = W - pad.left - pad.right;
-  const plotH = H - pad.top - pad.bottom;
-
-  const curve = buildComparisonCurve(state);
-  const maxYRaw = Math.max(
-    1000,
-    ...curve.map(p => Math.max(p.csTax, p.irpefCost))
+  const { STORAGE_KEYS, PRESETS } = calc;
+  const FIELD_IDS = (desc.inputs || []).map(f => f.id);
+  const DEFAULT_STATE = Object.freeze(
+    Object.fromEntries((desc.inputs || []).map(f => [f.id, String(f.default)]))
   );
-  const yStep = maxYRaw > 12000 ? 4000 : maxYRaw > 5000 ? 2000 : 1000;
-  const maxY = Math.ceil((maxYRaw * 1.12) / yStep) * yStep;
 
-  const xOf = inc => pad.left + ((Math.min(CHART_MAX_INCOME, Math.max(CHART_MIN_INCOME, inc)) - CHART_MIN_INCOME) / (CHART_MAX_INCOME - CHART_MIN_INCOME)) * plotW;
-  const yOf = val => pad.top + (1 - Math.min(maxY, Math.max(0, val)) / maxY) * plotH;
-
-  const nodes = [];
-
-  // Horizontal gridlines
-  for (let yVal = 0; yVal <= maxY; yVal += yStep) {
-    const y = yOf(yVal);
-    nodes.push(svgEl('line', {
-      x1: pad.left, y1: y, x2: W - pad.right, y2: y,
-      stroke: '#e2e0d5', 'stroke-width': 1
-    }));
-    const label = yVal === 0 ? '€0' : '€' + (yVal >= 1000 ? (yVal / 1000) + 'k' : yVal);
-    nodes.push(svgEl('text', {
-      x: pad.left - 8, y: y + 4,
-      'text-anchor': 'end', fill: '#5b665e', 'font-size': 11
-    }, label));
+  function createDefaultState() {
+    return { ...DEFAULT_STATE };
   }
 
-  // X-axis ticks (0k .. 70k)
-  for (let inc = 0; inc <= CHART_MAX_INCOME; inc += 10000) {
-    const x = xOf(inc);
-    nodes.push(svgEl('text', {
-      x, y: H - 8, 'text-anchor': 'middle', fill: '#5b665e', 'font-size': 11
-    }, '€' + (inc / 1000) + 'k'));
-  }
-
-  // Bracket markers (€28k and €50k)
-  for (const bVal of [28000, 50000]) {
-    const x = xOf(bVal);
-    nodes.push(svgEl('line', {
-      x1: x, y1: pad.top, x2: x, y2: H - pad.bottom,
-      stroke: '#c6c3b6', 'stroke-width': 1, 'stroke-dasharray': '3 3'
-    }));
-    nodes.push(svgEl('text', {
-      x, y: 16, 'text-anchor': 'middle', fill: '#5b665e', 'font-size': 10.5, 'font-weight': 600
-    }, '€' + (bVal / 1000) + 'k'));
-  }
-
-  // Cedolare Secca flat line
-  const csPts = curve.map(p => `${xOf(p.otherIncome).toFixed(1)},${yOf(p.csTax).toFixed(1)}`).join(' ');
-  nodes.push(svgEl('polyline', {
-    fill: 'none', stroke: '#2f5746', 'stroke-width': 2.6,
-    'stroke-linejoin': 'round', points: csPts
-  }));
-
-  // Ordinary IRPEF stepped curve
-  const irpefPts = curve.map(p => `${xOf(p.otherIncome).toFixed(1)},${yOf(p.irpefCost).toFixed(1)}`).join(' ');
-  nodes.push(svgEl('polyline', {
-    fill: 'none', stroke: '#9b4827', 'stroke-width': 2.6,
-    'stroke-linejoin': 'round', points: irpefPts
-  }));
-
-  // Active otherIncome cursor (clamped to chart max for dot display)
-  const clampedX = Math.min(CHART_MAX_INCOME, Math.max(CHART_MIN_INCOME, state.otherIncome));
-  const cx = xOf(clampedX);
-  nodes.push(svgEl('line', {
-    x1: cx, y1: pad.top, x2: cx, y2: H - pad.bottom,
-    stroke: '#252f28', 'stroke-width': 1, 'stroke-opacity': 0.35
-  }));
-  nodes.push(svgEl('circle', {
-    cx, cy: yOf(result.cs.tax), r: 5,
-    fill: '#2f5746', stroke: '#fffef9', 'stroke-width': 2
-  }));
-  nodes.push(svgEl('circle', {
-    cx, cy: yOf(result.irpef.totalCost), r: 5,
-    fill: '#9b4827', stroke: '#fffef9', 'stroke-width': 2
-  }));
-
-  svg.replaceChildren(...nodes);
-}
-
-function render() {
-  const code = currentLang();
-  const t = messages[code];
-  const result = evaluateScenario(state);
-  state = result.config;
-
-  // Hero status & metrics
-  const pill = el('statusPill');
-  const statusMap = {
-    cedolare: t.statusCedolare,
-    irpef: t.statusIrpef,
-    tie: t.statusTie
+  const stateSchema = {
+    isValidV2: raw => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+      for (const k of FIELD_IDS) {
+        if (!Object.prototype.hasOwnProperty.call(raw, k)) return false;
+        if (typeof raw[k] !== 'string') return false;
+      }
+      return calc.compute(raw).ok === true;
+    },
+    runtimeToV2: rt => Object.fromEntries(FIELD_IDS.map(k => [k, String(rt[k] ?? '')])),
+    v2ToRuntime: v2 => Object.fromEntries(FIELD_IDS.map(k => [k, String(v2[k] ?? '')]))
   };
-  pill.dataset.status = result.winner;
-  pill.textContent = statusMap[result.winner];
 
-  const absSave = Math.abs(result.annualSavings);
-  const absMonthly = Math.abs(result.monthlySavings);
-  el('heroSaving').textContent = (result.winner === 'tie' ? '±' : '+') + formatEur(absSave) + ' ' + t.perYear;
+  const storage = shell.createStorageAdapter(STORAGE_KEYS, stateSchema);
+  let currentLang = 'it';
+  let runtime = createDefaultState();
+  let drafts = {};
+  let undoSnapshot = null;
+  let undoTimer = null;
+  let lastResult = null;
 
-  if (result.winner === 'tie') {
-    el('heroSub').textContent = t.subTie;
-  } else {
-    const winnerName = result.winner === 'cedolare' ? t.winnerCs : t.winnerIrpef;
-    const rateDiff = Math.abs(result.irpef.effectiveRate - result.cs.effectiveRate);
-    el('heroSub').textContent = t.subSaving
-      .replace('{winner}', winnerName)
-      .replace('{mo}', formatEur(absMonthly))
-      .replace('{rateDiff}', formatPct(rateDiff));
+  function getDict() {
+    const m = typeof messages !== 'undefined' ? messages : {};
+    return m[currentLang] || m.it || m.en || {};
   }
 
-  // Comparison pair
-  el('csBox').dataset.active = String(result.winner === 'cedolare');
-  el('irpefBox').dataset.active = String(result.winner === 'irpef');
-
-  el('csRateBadge').textContent = Math.round(result.cs.rate * 100) + '%';
-  el('csTaxVal').textContent = formatEur(result.cs.tax);
-  el('csNetVal').textContent = formatEur(result.cs.net);
-  el('csEffVal').textContent = formatPct(result.cs.effectiveRate);
-
-  const startPct = Math.round(result.irpef.startBracket * 100);
-  const endPct = Math.round(result.irpef.endBracket * 100);
-  el('irpefRateBadge').textContent = startPct === endPct ? `${startPct}%` : `${startPct}–${endPct}%`;
-  el('irpefTaxVal').textContent = formatEur(result.irpef.totalCost);
-  el('irpefNetVal').textContent = formatEur(result.irpef.net);
-  el('irpefEffVal').textContent = formatPct(result.irpef.effectiveRate);
-
-  el('incapienzaBanner').hidden = !result.incapienzaWarning;
-
-  // Segmented active states
-  for (const btn of document.querySelectorAll('[data-contract]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.contract === state.contractType));
+  function formatEurCents(cents, signed = false) {
+    const n = Number(cents);
+    if (!Number.isFinite(n)) return '—';
+    const neg = n < 0;
+    const abs = Math.round(Math.abs(n));
+    const whole = Math.floor(abs / 100);
+    const rem = String(abs % 100).padStart(2, '0');
+    const grouped = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const sign = neg ? '-' : (signed && abs > 0 ? '+' : '');
+    return sign + '€' + grouped + '.' + rem;
   }
-  for (const btn of document.querySelectorAll('[data-schedule]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.schedule === state.irpefSchedule));
+
+  function formatBps(bps) {
+    const n = Number(bps);
+    if (!Number.isFinite(n)) return '—';
+    return (n / 100).toFixed(2) + '%';
   }
-  for (const btn of document.querySelectorAll('[data-addiz]')) {
-    btn.setAttribute('aria-pressed', String(Math.abs(Number(btn.dataset.addiz) - state.addizionaliRate) < 0.0005));
-  }
-  const bolloToggle = el('bolloToggle');
-  if (bolloToggle) bolloToggle.checked = state.includeBollo;
 
-  // Inputs sync
-  const rentInput = el('rent');
-  if (document.activeElement !== rentInput) rentInput.value = String(state.monthlyRent);
-  el('rentRange').value = String(Math.min(3500, Math.max(200, state.monthlyRent)));
-  el('rentEquiv').textContent = t.rentAnnualEquiv.replace('{yr}', Math.round(result.grossAnnual).toLocaleString('en-US'));
-
-  const incInput = el('income');
-  if (document.activeElement !== incInput) incInput.value = String(state.otherIncome);
-  el('incomeRange').value = String(Math.min(70000, Math.max(0, state.otherIncome)));
-  el('incomeBracket').textContent = t.otherIncomeBracket
-    .replace('{start}', String(startPct))
-    .replace('{end}', String(endPct));
-
-  // Breakdown grid
-  const taxablePct = +(result.irpef.taxableFactor * 100).toFixed(1);
-  const addizPct = +(state.addizionaliRate * 100).toFixed(1);
-  const csPct = Math.round(result.cs.rate * 100);
-  el('bdGross').textContent = formatEur(result.grossAnnual);
-  el('bdTaxableLabel').textContent = t.bdTaxable.replace('{pct}', String(taxablePct));
-  el('bdTaxable').textContent = formatEur(result.irpef.taxableBase);
-  el('bdIrpef').textContent = formatEur(result.irpef.marginalIrpef);
-  el('bdAddizLabel').textContent = t.bdAddizionali.replace('{pct}', String(addizPct));
-  el('bdAddiz').textContent = formatEur(result.irpef.addizionali);
-  el('bdRegistro').textContent = formatEur(result.irpef.registroLandlord + result.irpef.bolloLandlord);
-  el('bdCsLabel').textContent = t.bdCsTax.replace('{pct}', String(csPct));
-  el('bdCs').textContent = formatEur(result.cs.tax);
-
-  renderChart(result);
-}
-
-// Event wiring
-for (const btn of document.querySelectorAll('[data-contract]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, contractType: btn.dataset.contract });
-    saveState();
+  function setLang(lang, persist = true) {
+    currentLang = (lang === 'en' || lang === 'zh-TW') ? lang : 'it';
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = 'ltr';
+    const sel = document.getElementById('langSelect');
+    if (sel) sel.value = currentLang;
+    if (persist) storage.safeSet(STORAGE_KEYS.lang, currentLang);
+    const d = getDict();
+    if (d.title) document.title = d.title;
+    document.querySelectorAll('[data-text]').forEach(el => {
+      const k = el.dataset.text;
+      if (k && d[k]) el.textContent = d[k];
+    });
+    document.querySelectorAll('[data-title]').forEach(el => {
+      const k = el.dataset.title;
+      if (k && d[k]) el.title = d[k];
+    });
     render();
-  };
-}
+  }
 
-for (const btn of document.querySelectorAll('[data-schedule]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, irpefSchedule: btn.dataset.schedule });
-    saveState();
-    render();
-  };
-}
+  function armUndo(prevRuntime, prevDrafts) {
+    undoSnapshot = { runtime: { ...prevRuntime }, drafts: { ...prevDrafts } };
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => { undoSnapshot = null; renderAlerts(); }, 8000);
+  }
 
-for (const btn of document.querySelectorAll('[data-addiz]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, addizionaliRate: Number(btn.dataset.addiz) });
-    saveState();
-    render();
-  };
-}
+  function syncInputsToDom() {
+    const st = storage.getState();
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const val = Object.prototype.hasOwnProperty.call(drafts, id) ? drafts[id] : runtime[id];
+      if (el.value !== String(val)) el.value = String(val);
+      el.setAttribute('aria-invalid', Object.prototype.hasOwnProperty.call(drafts, id) ? 'true' : 'false');
+    });
 
-el('bolloToggle').onchange = () => {
-  state = normalizeConfig({ ...state, includeBollo: el('bolloToggle').checked });
-  saveState();
-  render();
-};
+    const toggle = document.getElementById('saveToggle');
+    if (toggle) toggle.checked = st.storageOptIn;
+    const hasSavedControls = st.storageOptIn || st.storageCorruptError || st.conflictPending || st.clearFailedError;
+    const clearBtn = document.getElementById('clearSavedBtn');
+    const confirmBtn = document.getElementById('confirmClearBtn');
+    const cancelBtn = document.getElementById('cancelClearBtn');
+    if (clearBtn) clearBtn.hidden = !hasSavedControls || st.pendingClearConfirm;
+    if (confirmBtn) confirmBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+    if (cancelBtn) cancelBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+  }
 
-function updateRent(next) {
-  state = normalizeConfig({ ...state, monthlyRent: next });
-  saveState();
-  render();
-}
+  function renderAlerts() {
+    const host = document.getElementById('alertHost');
+    if (!host) return;
+    host.textContent = '';
+    const d = getDict();
+    const st = storage.getState();
 
-el('rentDown').onclick = () => updateRent(state.monthlyRent - 50);
-el('rentUp').onclick = () => updateRent(state.monthlyRent + 50);
-el('rent').oninput = () => {
-  const v = Number(el('rent').value);
-  if (Number.isFinite(v) && v >= 100) updateRent(v);
-};
-el('rent').onblur = () => { el('rent').value = String(state.monthlyRent); };
-el('rentRange').oninput = () => updateRent(Number(el('rentRange').value));
+    if (undoSnapshot) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.undoNotice;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-sm';
+      btn.textContent = d.undoBtn;
+      btn.onclick = () => {
+        if (!undoSnapshot) return;
+        runtime = { ...undoSnapshot.runtime };
+        drafts = { ...undoSnapshot.drafts };
+        undoSnapshot = null;
+        clearTimeout(undoTimer);
+        if (storage.getState().storageOptIn && Object.keys(drafts).length === 0) {
+          storage.writeStateV2(runtime, false);
+        }
+        render();
+      };
+      box.append(p, btn);
+      host.appendChild(box);
+    }
 
-function updateIncome(next) {
-  state = normalizeConfig({ ...state, otherIncome: next });
-  saveState();
-  render();
-}
+    if (st.clearFailedError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.clearFailedNotice;
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn-sm btn-danger';
+      retryBtn.textContent = d.retryClear;
+      retryBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+      box.append(p, retryBtn);
+      host.appendChild(box);
+    }
 
-el('incomeDown').onclick = () => updateIncome(Math.max(0, state.otherIncome - 2000));
-el('incomeUp').onclick = () => updateIncome(Math.min(300000, state.otherIncome + 2000));
-el('income').oninput = () => {
-  const v = Number(el('income').value);
-  if (Number.isFinite(v) && v >= 0) updateIncome(v);
-};
-el('income').onblur = () => { el('income').value = String(state.otherIncome); };
-el('incomeRange').oninput = () => updateIncome(Number(el('incomeRange').value));
+    if (st.storageCorruptError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.corruptNotice;
+      if (!st.pendingRecoverConfirm) {
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button';
+        startBtn.className = 'btn-sm';
+        startBtn.textContent = d.recoverDefaults;
+        startBtn.onclick = () => { storage.setPendingRecoverConfirm(true); renderAlerts(); };
+        box.append(p, startBtn);
+      } else {
+        const clearOnlyBtn = document.createElement('button');
+        clearOnlyBtn.type = 'button';
+        clearOnlyBtn.className = 'btn-sm btn-danger';
+        clearOnlyBtn.textContent = d.clearCorruptOnly;
+        clearOnlyBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+        const clearResetBtn = document.createElement('button');
+        clearResetBtn.type = 'button';
+        clearResetBtn.className = 'btn-sm btn-danger';
+        clearResetBtn.textContent = d.resetInputsToo;
+        clearResetBtn.onclick = () => {
+          armUndo(runtime, drafts);
+          if (storage.clearAllAppStorage()) {
+            runtime = createDefaultState();
+            drafts = {};
+          }
+          render();
+        };
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn-sm';
+        cancelBtn.textContent = d.cancelBtn;
+        cancelBtn.onclick = () => { storage.setPendingRecoverConfirm(false); renderAlerts(); };
+        box.append(p, clearOnlyBtn, clearResetBtn, cancelBtn);
+      }
+      host.appendChild(box);
+    }
 
-// Scrub SVG chart directly to inspect other income
-function scrubSvg(clientX) {
-  const svg = el('compareSvg');
-  if (!svg) return;
-  const rect = svg.getBoundingClientRect();
-  if (!rect.width) return;
-  const svgX = ((clientX - rect.left) / rect.width) * 640;
-  const t = Math.max(0, Math.min(1, (svgX - 56) / (640 - 56 - 20)));
-  const inc = Math.round((t * CHART_MAX_INCOME) / 1000) * 1000;
-  updateIncome(inc);
-}
+    if (st.conflictPending) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.conflictNotice;
+      const reloadBtn = document.createElement('button');
+      reloadBtn.type = 'button';
+      reloadBtn.className = 'btn-sm';
+      reloadBtn.textContent = d.reloadLatest;
+      reloadBtn.onclick = () => {
+        const loaded = storage.reloadLatestFromStorage();
+        if (loaded.ok) { runtime = loaded.runtime; drafts = {}; }
+        render();
+      };
+      const overwriteBtn = document.createElement('button');
+      overwriteBtn.type = 'button';
+      overwriteBtn.className = 'btn-sm';
+      overwriteBtn.textContent = d.overwriteSaved;
+      overwriteBtn.onclick = () => {
+        storage.clearConflict();
+        storage.writeStateV2(runtime, true, true);
+        render();
+      };
+      box.append(p, reloadBtn, overwriteBtn);
+      host.appendChild(box);
+    }
+  }
 
-el('compareSvg').addEventListener('pointerdown', e => {
-  scrubSvg(e.clientX);
-});
+  function render() {
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    if (mBox) mBox.hidden = true;
+    if (mArea) mArea.value = '';
 
-el('shareResult').onclick = async () => {
-  const code = currentLang();
-  const t = messages[code];
-  const res = evaluateScenario(state);
-  const contractNames = {
-    libero: t.contractLibero,
-    concordato: t.contractConcordato,
-    breve2: t.contractBreve2
-  };
-  const outcome = res.winner === 'tie'
-    ? t.statusTie
-    : (res.winner === 'cedolare' ? t.statusCedolare : t.statusIrpef) +
-      ' ' + formatEur(Math.abs(res.annualSavings)) + ' ' + t.perYear;
-  const summary = t.shareTemplate
-    .replace('{schedule}', state.irpefSchedule)
-    .replace('{contract}', contractNames[state.contractType])
-    .replace('{rent}', state.monthlyRent.toLocaleString('en-US'))
-    .replace('{gross}', Math.round(res.grossAnnual).toLocaleString('en-US'))
-    .replace('{other}', state.otherIncome.toLocaleString('en-US'))
-    .replace('{csRate}', String(Math.round(res.cs.rate * 100)))
-    .replace('{csTax}', Math.round(res.cs.tax).toLocaleString('en-US'))
-    .replace('{csNet}', Math.round(res.cs.net).toLocaleString('en-US'))
-    .replace('{irpefTax}', Math.round(res.irpef.totalCost).toLocaleString('en-US'))
-    .replace('{irpefNet}', Math.round(res.irpef.net).toLocaleString('en-US'))
-    .replace('{outcome}', outcome);
+    syncInputsToDom();
+    renderAlerts();
 
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: t.shareTitle, text: summary });
+    const d = getDict();
+    const res = calc.evaluateRuntimeWithDrafts(runtime, drafts);
+    lastResult = res;
+
+    const statusEl = document.getElementById('statusBanner');
+    const actionBtns = ['copyBtn', 'csvBtn', 'printBtn'].map(id => document.getElementById(id));
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const OUTPUT_IDS = [
+      'msCedolareVal', 'msNetVal', 'msSavingsVal',
+      'kpiCedolareVal', 'kpiNetVal', 'kpiOrdinaryVal', 'kpiSavingsVal',
+      'rowCsRateVal', 'rowCsTaxVal', 'rowCsNetVal', 'rowCsMonthlyVal',
+      'rowCsRegVal', 'rowOrdReg2PctVal', 'rowIrpefBaseVal', 'rowOrdIrpefVal',
+      'rowOrdAddizVal', 'rowOrdRegBolloVal', 'rowOrdTotalVal', 'rowEffRatesVal'
+    ];
+
+    if (!res.ok) {
+      if (res.errorField) {
+        const badEl = document.getElementById(res.errorField);
+        if (badEl) badEl.setAttribute('aria-invalid', 'true');
+      }
+      if (statusEl) {
+        statusEl.className = 'status-banner status-danger';
+        statusEl.textContent = d.errInvalidInput + (res.errorField ? ' (' + res.errorField + ')' : '');
+      }
+      OUTPUT_IDS.forEach(id => setText(id, '—'));
+      actionBtns.forEach(b => { if (b) b.disabled = true; });
       return;
-    } catch (err) {
-      if (err?.name === 'AbortError') return;
+    }
+    actionBtns.forEach(b => { if (b) b.disabled = false; });
+
+    setText('msCedolareVal', formatEurCents(res.cedolareTaxEur));
+    setText('msNetVal', formatEurCents(res.netAnnualRentEur));
+    setText('msSavingsVal', formatEurCents(res.annualSavingsEur, true));
+
+    setText('kpiCedolareVal', formatEurCents(res.cedolareTaxEur));
+    setText('kpiNetVal', formatEurCents(res.netAnnualRentEur));
+    setText('kpiOrdinaryVal', formatEurCents(res.ordinaryTotalCostEur));
+    setText('kpiSavingsVal', formatEurCents(res.annualSavingsEur, true));
+
+    setText('rowCsRateVal', `${res.cedolareRatePct}%`);
+    setText('rowCsTaxVal', formatEurCents(res.cedolareTaxEur));
+    setText('rowCsNetVal', formatEurCents(res.netAnnualRentEur));
+    setText('rowCsMonthlyVal', formatEurCents(res.cedolareMonthlyNetEur));
+    setText('rowCsRegVal', formatEurCents(res.cedolareRegTaxEur));
+    setText('rowOrdReg2PctVal', formatEurCents(res.ordinaryRegTax2PctEur));
+    setText('rowIrpefBaseVal', formatEurCents(res.irpefTaxableBaseEur));
+    setText('rowOrdIrpefVal', formatEurCents(res.ordinaryMarginalIrpefEur));
+    setText('rowOrdAddizVal', formatEurCents(res.ordinaryAddizionaliEur));
+    setText('rowOrdRegBolloVal', formatEurCents(Number(res.ordinaryRegLandlordEur) + Number(res.ordinaryBolloEur)));
+    setText('rowOrdTotalVal', formatEurCents(res.ordinaryTotalCostEur));
+    setText('rowEffRatesVal', `${formatBps(res.cedolareEffRateBps)} vs ${formatBps(res.ordinaryEffRateBps)}`);
+
+    const hasRent = Number(res.cedolareTaxEur) > 0 || Number(res.netAnnualRentEur) > 0;
+    let bannerCls = 'status-ok';
+    let bannerMsg = !hasRent
+      ? d.stZeroRent
+      : (res.cedolareWins ? d.stCsWins : d.stIrpefWins);
+    if (!hasRent || !res.cedolareWins || res.incapienzaWarning) bannerCls = 'status-warn';
+    if (res.incapienzaWarning) bannerMsg += d.stIncapienzaSuffix;
+    if (statusEl) {
+      statusEl.className = 'status-banner ' + bannerCls;
+      statusEl.textContent = bannerMsg;
     }
   }
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(summary);
-      showToast(t.copied);
+
+  function showToast(text) {
+    const el = document.getElementById('toastStatus');
+    if (!el) return;
+    el.textContent = text;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { el.textContent = ''; }, 3000);
+  }
+
+  function onFieldInput(id, raw) {
+    const trimmed = String(raw).trim();
+    const candidate = { ...runtime, ...drafts, [id]: trimmed };
+    const check = calc.compute(candidate);
+    if (check.ok) {
+      drafts = {};
+      runtime = candidate;
+      storage.setDirty(true);
+      if (storage.getState().storageOptIn) {
+        storage.writeStateV2(runtime, false);
+      }
     } else {
-      showToast(t.copyFallback);
+      drafts = { ...drafts, [id]: raw };
     }
-  } catch {
-    showToast(t.copyFallback);
+    render();
   }
-};
 
-el('resetBtn').onclick = () => {
-  lastUndoSnapshot = { ...state };
-  state = normalizeConfig(DEFAULT_STATE);
-  saveState();
-  render();
-  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
-};
-
-undoBtn.onclick = () => {
-  if (!lastUndoSnapshot) return;
-  state = normalizeConfig(lastUndoSnapshot);
-  lastUndoSnapshot = null;
-  saveState();
-  render();
-  clearTimeout(toastTimer);
-  toast.classList.remove('show', 'has-action');
-  undoBtn.hidden = true;
-  if (typeof toast.hidePopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  function contractLabel(cat, d) {
+    const map = {
+      canone_libero: d.optLibero,
+      canone_concordato: d.optConcordato,
+      affitto_breve_1: d.optBreve1,
+      affitto_breve_2plus: d.optBreve2
+    };
+    return map[cat] || cat;
   }
-};
 
-// Global keyboard shortcut '?' to open Help when not typing in an input
-document.addEventListener('keydown', event => {
-  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    const tag = document.activeElement?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if (!dialog.open) {
-      event.preventDefault();
-      dialog.showModal();
-    }
+  function buildSummaryText() {
+    if (!lastResult || !lastResult.ok) return '';
+    const r = lastResult;
+    const d = getDict();
+    return [
+      d.title,
+      `${d.lblContract}: ${contractLabel(runtime.contractCategory, d)} | ${d.lblRent}: €${runtime.annualGrossRentEur}`,
+      `${d.kpiCedolare}: ${formatEurCents(r.cedolareTaxEur)} (${r.cedolareRatePct}%) | ${d.kpiNet}: ${formatEurCents(r.netAnnualRentEur)} | ${d.kpiOrdinary}: ${formatEurCents(r.ordinaryTotalCostEur)} | ${d.kpiSavings}: ${formatEurCents(r.annualSavingsEur, true)}`
+    ].join('\n');
   }
-});
 
-// Global error boundary fallback
-window.addEventListener('error', () => {
-  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
-});
-window.addEventListener('unhandledrejection', () => {
-  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
-});
+  function exportCsv() {
+    if (!lastResult || !lastResult.ok) return;
+    const r = lastResult;
+    const d = getDict();
+    const colItem = currentLang === 'zh-TW' ? '項目' : (currentLang === 'it' ? 'Voce' : 'Metric');
+    const colVal = currentLang === 'zh-TW' ? '數值' : (currentLang === 'it' ? 'Valore' : 'Value');
+    const rows = [
+      [colItem, colVal],
+      ['Rule Set', calc.LAW_META.ruleSetId],
+      [d.lblContract, contractLabel(runtime.contractCategory, d)],
+      [d.lblRent, runtime.annualGrossRentEur],
+      [d.lblOtherIncome, runtime.otherAnnualIrpefEur],
+      [d.rowCsRate, `${r.cedolareRatePct}%`],
+      [d.rowCsTax, formatEurCents(r.cedolareTaxEur)],
+      [d.rowCsNet, formatEurCents(r.netAnnualRentEur)],
+      [d.rowCsMonthly, formatEurCents(r.cedolareMonthlyNetEur)],
+      [d.rowCsReg, formatEurCents(r.cedolareRegTaxEur)],
+      [d.rowOrdReg2Pct, formatEurCents(r.ordinaryRegTax2PctEur)],
+      [d.rowIrpefBase, formatEurCents(r.irpefTaxableBaseEur)],
+      [d.rowOrdIrpef, formatEurCents(r.ordinaryMarginalIrpefEur)],
+      [d.rowOrdAddiz, formatEurCents(r.ordinaryAddizionaliEur)],
+      [d.rowOrdRegBollo, formatEurCents(Number(r.ordinaryRegLandlordEur) + Number(r.ordinaryBolloEur))],
+      [d.rowOrdTotal, formatEurCents(r.ordinaryTotalCostEur)],
+      [d.kpiSavings, formatEurCents(r.annualSavingsEur, true)],
+      [d.rowEffRates, `${formatBps(r.cedolareEffRateBps)} vs ${formatBps(r.ordinaryEffRateBps)}`]
+    ];
+    shell.exportCsvFile('it-cedolare-secca-2026.csv', rows);
+    showToast(d.csvDone);
+  }
 
-translate();
+  function boot() {
+    const relEl = document.getElementById('activeVersion');
+    if (relEl && typeof RELEASE === 'string') relEl.textContent = RELEASE;
 
-;(() => {
-  const b = typeof document !== 'undefined' && document.getElementById('helpShareApp');
-  if (!b || b.dataset.boundShareApp) return;
-  b.dataset.boundShareApp = '1';
-  b.addEventListener('click', async () => {
-    const u = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : location.href;
-    const title = document.title || '';
-    try {
-      if (navigator.share) { await navigator.share({ title, url: u }); return; }
-    } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
-  });
+    const savedLang = storage.safeGet(STORAGE_KEYS.lang);
+    const initialLang = (savedLang.ok && (savedLang.value === 'it' || savedLang.value === 'en' || savedLang.value === 'zh-TW'))
+      ? savedLang.value
+      : 'it';
+
+    const booted = storage.bootFromStorage();
+    if (booted.restored && booted.runtime) runtime = booted.runtime;
+
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', e => onFieldInput(id, e.target.value));
+        el.addEventListener('change', e => onFieldInput(id, e.target.value));
+      }
+    });
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        if (!PRESETS[key]) return;
+        armUndo(runtime, drafts);
+        runtime = { ...createDefaultState(), ...PRESETS[key] };
+        drafts = {};
+        if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+        render();
+      });
+    });
+
+    document.getElementById('resetBtn')?.addEventListener('click', () => {
+      armUndo(runtime, drafts);
+      runtime = createDefaultState();
+      drafts = {};
+      if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+      render();
+    });
+
+    document.getElementById('langSelect')?.addEventListener('change', e => setLang(e.target.value, true));
+
+    document.getElementById('saveToggle')?.addEventListener('change', e => {
+      if (e.target.checked) {
+        if (storage.getState().storageCorruptError) { e.target.checked = false; render(); return; }
+        storage.setPendingClearConfirm(false);
+        storage.writeStateV2(runtime, true);
+      } else {
+        e.target.checked = true;
+        storage.setPendingClearConfirm(true);
+      }
+      render();
+    });
+
+    document.getElementById('clearSavedBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(true);
+      render();
+    });
+    document.getElementById('confirmClearBtn')?.addEventListener('click', () => {
+      storage.clearAllAppStorage();
+      render();
+    });
+    document.getElementById('cancelClearBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(false);
+      render();
+    });
+
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    document.getElementById('closeManualCopyBtn')?.addEventListener('click', () => {
+      if (mBox) mBox.hidden = true;
+      if (mArea) mArea.value = '';
+    });
+
+    document.getElementById('copyBtn')?.addEventListener('click', async () => {
+      const text = buildSummaryText();
+      if (!text) return;
+      const ok = await shell.copyTextWithFallback(text, mBox, mArea);
+      showToast(ok ? getDict().copied : getDict().copyFailed);
+    });
+
+    document.getElementById('csvBtn')?.addEventListener('click', exportCsv);
+
+    document.getElementById('shareBtn')?.addEventListener('click', async () => {
+      const url = shell.getCleanShareUrl('it-cedolare-secca', location);
+      const ok = await shell.copyTextWithFallback(url, mBox, mArea);
+      showToast(ok ? getDict().shared : getDict().copyFailed);
+    });
+
+    document.getElementById('printBtn')?.addEventListener('click', () => window.print());
+
+    const dialog = document.getElementById('aboutDialog');
+    document.getElementById('aboutBtn')?.addEventListener('click', () => dialog?.showModal?.());
+    document.getElementById('closeAboutBtn')?.addEventListener('click', () => dialog?.close?.());
+
+    window.addEventListener('storage', e => {
+      if (storage.handleCrossTabStorageEvent(e)) render();
+    });
+
+    globalThis.webAppCanReload = () => {
+      const st = storage.getState();
+      return !st.dirtyUnsaved && !st.conflictPending && Object.keys(drafts).length === 0;
+    };
+    setLang(initialLang, false);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();

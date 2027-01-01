@@ -1,0 +1,64 @@
+{
+  "version": "1.1.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "IT-CEDOLARE-RENT: Strict non-negative EUR annual gross rent parser (0.00..5000000.00, 2 decimal places / cents, ungrouped, unsigned)",
+      "regional": true
+    },
+    "contractCategoryField": {
+      "kind": "field",
+      "basis": "Contract category enum (canone_libero / canone_concordato / affitto_breve_1 / affitto_breve_2plus)",
+      "regional": true
+    },
+    "annualGrossRentField": {
+      "kind": "field",
+      "basis": "Gross annual rent in EUR (0.00..5000000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "otherAnnualIrpefField": {
+      "kind": "field",
+      "basis": "Other annual IRPEF taxable income in EUR (0.00..5000000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "addizionaliRateField": {
+      "kind": "field",
+      "basis": "Regional + municipal surtax estimate in bps (0 / 150 / 200 / 300)",
+      "regional": true
+    },
+    "includeBolloField": {
+      "kind": "field",
+      "basis": "Include EUR 16.00 Imposta di Bollo toggle (yes / no)",
+      "regional": true
+    },
+    "registroMinFloorCliff": {
+      "kind": "boundary",
+      "basis": "Imposta di Registro 2% minimum floor EUR 67.00: <= EUR 3,350.00 stays at EUR 67.00; EUR 3,351.00 rises to EUR 67.02",
+      "regional": true
+    },
+    "irpef28kBracketCliff": {
+      "kind": "boundary",
+      "basis": "2026 IRPEF brackets on EUR 11,400 taxable rent: 23% (EUR 2,622.00), 33% (EUR 3,762.00), 43% (EUR 4,902.00)",
+      "regional": true
+    }
+  }
+}

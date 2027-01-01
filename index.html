@@ -1,22 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="it" data-region="IT">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="IT Cedolare Secca vs IRPEF — offline Italian landlord tax calculator comparing flat Cedolare Secca (21% free market / 10% canone concordato / 26% short-term 2nd+) against ordinary IRPEF, addizionali, and imposta di registro.">
+  <meta name="theme-color" content="#15803d">
+  <meta name="description" content="Calcolatore offline 2026 Cedolare Secca vs IRPEF (Italia): 21% Canone Libero, 10% Canone Concordato, 21% 1° immobile e 26% 2° immobile locazioni brevi, esenzione Imposta di Registro 2% e Bollo, scaglioni IRPEF 2026 (23%/33%/43%).">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="IT Cedolare Secca vs IRPEF">
-  <meta property="og:description" content="Compare Italian flat rental tax Cedolare Secca (21% / 10% / 26%) vs ordinary IRPEF offline on your device.">
-  <title>IT Cedolare Secca vs IRPEF</title>
+  <meta property="og:title" content="Cedolare Secca vs IRPEF 2026 (Italia)">
+  <meta property="og:description" content="Confronta offline Cedolare Secca (21% / 10% / 26%) e IRPEF ordinaria 2026 in Italia.">
+  <title>Cedolare Secca vs IRPEF 2026 (Italia)</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://taione.goatcounter.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/app-192.png">
+  <link rel="icon" href="./icons/app-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-shell.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -25,243 +29,201 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
+  <a class="skip-link" href="#main" data-text="skipToMain">Vai al calcolatore</a>
+  <main id="main">
     <header class="topbar">
       <div class="brand">
         <div class="title-row">
-          <strong id="appTitle">Cedolare Secca vs IRPEF</strong>
-          <span class="region-badge" data-text="regionBadge">IT Only</span>
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+            <path d="M6 18V9.5L12 5l6 4.5V18M9.5 18v-5h5v5" fill="none"></path>
+          </svg>
+          <strong data-text="appName">Cedolare Secca 2026 (IT)</strong>
         </div>
-        <span class="ver-wrap" dir="ltr">
-          <small id="version"></small>
-          <small class="beta-tag">· Beta</small>
-          <small class="byline">by TaiOne</small>
-        </span>
+        <span class="sub" data-text="appSub">21% Libero · 10% Concordato · 21%/26% Brevi · €0 Registro · IRPEF 2026</span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
-        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+        <label class="sr-only" for="langSelect" data-text="langLabel">Lingua</label>
+        <select id="langSelect" class="lang-select" aria-label="Language">
+          <option value="it" selected>IT</option>
+          <option value="en">EN</option>
+          <option value="zh-TW">繁體中文</option>
+        </select>
+        <a id="offline" class="btn-ghost" href="./offline.html" download="it-cedolare-secca-offline.html" data-text="offlineSave" data-title="offlineTitle">Versione offline</a>
+        <button id="aboutBtn" type="button" class="btn-ghost" data-text="about">Info</button>
       </div>
     </header>
 
-    <section class="card hero-card" aria-live="polite">
-      <div class="hero-head">
-        <span class="label" data-text="heroLabel">Estimated annual tax difference</span>
-        <span id="statusPill" class="status-pill" data-status="cedolare">Cedolare Secca saves</span>
-      </div>
-      <div class="hero-metric">
-        <output id="heroSaving" dir="ltr">€0</output>
-        <span id="heroSub" class="sub-metric"></span>
-      </div>
+    <div class="law-banner" role="note">
+      <span class="law-pill" data-text="lawBadge">Italia 2026 · D.Lgs. 23/2011 &amp; Legge di Bilancio 2026 (21% / 10% / 26% Brevi · €0 Registro &amp; Bollo · IRPEF 23%/33%/43%)</span>
+    </div>
 
-      <div class="compare-pair">
-        <div id="csBox" class="regime-box" data-active="true">
-          <div class="regime-head">
-            <strong data-text="csCardTitle">Cedolare Secca (Flat)</strong>
-            <span id="csRateBadge" class="rate-pill" dir="ltr">21%</span>
-          </div>
-          <div class="regime-row">
-            <span data-text="taxLabel">Total tax &amp; fees</span>
-            <strong id="csTaxVal" class="num" dir="ltr">€0</strong>
-          </div>
-          <div class="regime-row">
-            <span data-text="netRentLabel">Net annual rent</span>
-            <strong id="csNetVal" class="num" dir="ltr">€0</strong>
-          </div>
-          <div class="regime-row muted-row">
-            <span data-text="effRateLabel">Effective rate</span>
-            <span id="csEffVal" class="num" dir="ltr">0.0%</span>
-          </div>
-        </div>
+    <div id="alertHost" class="alert-host" aria-live="polite"></div>
 
-        <div id="irpefBox" class="regime-box" data-active="false">
-          <div class="regime-head">
-            <strong data-text="irpefCardTitle">Ordinary IRPEF</strong>
-            <span id="irpefRateBadge" class="rate-pill" dir="ltr">23%</span>
-          </div>
-          <div class="regime-row">
-            <span data-text="taxLabel">Total tax &amp; fees</span>
-            <strong id="irpefTaxVal" class="num" dir="ltr">€0</strong>
-          </div>
-          <div class="regime-row">
-            <span data-text="netRentLabel">Net annual rent</span>
-            <strong id="irpefNetVal" class="num" dir="ltr">€0</strong>
-          </div>
-          <div class="regime-row muted-row">
-            <span data-text="effRateLabel">Effective rate</span>
-            <span id="irpefEffVal" class="num" dir="ltr">0.0%</span>
-          </div>
-        </div>
-      </div>
-
-      <p id="incapienzaBanner" class="warn-note" hidden data-text="incapienzaWarn"></p>
+    <section class="mobile-summary-strip" aria-label="Riepilogo Cedolare Secca">
+      <div class="ms-item"><span data-text="msCedolare">Cedolare Secca</span><strong id="msCedolareVal">€2,520.00</strong></div>
+      <div class="ms-item"><span data-text="msNet">Netto Annuo</span><strong id="msNetVal">€9,480.00</strong></div>
+      <div class="ms-item"><span data-text="msSavings">Risparmio</span><strong id="msSavingsVal">+€1,606.00</strong></div>
     </section>
 
-    <section class="card controls-card">
-      <div class="field">
-        <span class="label" data-text="contractLabel">Rental contract type</span>
-        <div class="contract-grid" role="group">
-          <button type="button" class="seg-btn" data-contract="libero">
-            <strong data-text="contractLibero">Canone Libero (4+4)</strong>
-            <small data-text="contractLiberoSub">21% flat · 95% IRPEF</small>
-          </button>
-          <button type="button" class="seg-btn" data-contract="concordato">
-            <strong data-text="contractConcordato">Canone Concordato (3+2)</strong>
-            <small data-text="contractConcordatoSub">10% flat · 66.5% IRPEF</small>
-          </button>
-          <button type="button" class="seg-btn" data-contract="breve2">
-            <strong data-text="contractBreve2">Short-term 2nd+ (&lt;30d)</strong>
-            <small data-text="contractBreve2Sub">26% flat · €0 registro</small>
-          </button>
+    <div class="calc-grid">
+      <section class="panel inputs-panel" aria-labelledby="inputsHeading">
+        <div class="section-head">
+          <h1 id="inputsHeading" data-text="inputsHeading">Contratto di Locazione e Redditi (2026)</h1>
+          <button id="resetBtn" type="button" class="btn-sm" data-text="resetBtn">Azzera</button>
         </div>
-      </div>
 
-      <div class="num-grid">
-        <div class="field">
-          <label for="rent" class="label" data-text="rentLabel">Monthly rent (EUR)</label>
-          <div class="stepper">
-            <button id="rentDown" type="button" aria-label="-50">−50</button>
-            <input id="rent" type="number" inputmode="numeric" min="100" max="20000" step="25" value="800">
-            <button id="rentUp" type="button" aria-label="+50">+50</button>
+        <div class="preset-row" role="group" aria-label="Scenari rapidi">
+          <button type="button" class="chip" data-preset="libero12k" data-text="presetLibero">Libero €12k (21%)</button>
+          <button type="button" class="chip" data-preset="concordato12k" data-text="presetConcordato">Concordato €12k</button>
+          <button type="button" class="chip" data-preset="breve1_20k" data-text="presetBreve1">Breve 1ª €20k</button>
+          <button type="button" class="chip" data-preset="breve2_20k" data-text="presetBreve2">Breve 2ª €20k</button>
+        </div>
+
+        <div class="fields-grid">
+          <div class="field field-wide">
+            <label for="contractCategory" data-text="lblContract">Tipologia di Contratto</label>
+            <select id="contractCategory" name="contractCategory">
+              <option value="canone_libero" data-text="optLibero" selected>Canone Libero 4+4 (21%)</option>
+              <option value="canone_concordato" data-text="optConcordato">Concordato 3+2 (10%)</option>
+              <option value="affitto_breve_1" data-text="optBreve1">Affitto Breve 1ª (21%)</option>
+              <option value="affitto_breve_2plus" data-text="optBreve2">Affitto Breve 2ª (26%)</option>
+            </select>
+            <small class="hint" data-text="hintContract">Nel 2026 le locazioni brevi (&le;30 gg) sono ammesse fino a 2 immobili non imprenditoriali (21% sul 1°, 26% sul 2°).</small>
           </div>
-          <input id="rentRange" type="range" min="200" max="3500" step="50" value="800" aria-label="Monthly rent slider">
-          <small id="rentEquiv" class="muted num"></small>
-        </div>
-
-        <div class="field">
-          <label for="income" class="label" data-text="otherIncomeLabel">Other annual IRPEF income</label>
-          <div class="stepper">
-            <button id="incomeDown" type="button" aria-label="-2000">−2k</button>
-            <input id="income" type="number" inputmode="numeric" min="0" max="300000" step="500" value="28000">
-            <button id="incomeUp" type="button" aria-label="+2000">+2k</button>
+          <div class="field">
+            <label for="annualGrossRentEur" data-text="lblRent">Canone Lordo Annuo (EUR)</label>
+            <input id="annualGrossRentEur" name="annualGrossRentEur" type="text" inputmode="decimal" autocomplete="off" value="12000.00">
+            <small class="hint" data-text="hintRent">Canone annuo lordo (0–5,000,000 EUR, senza separatori). Imponibile al 100% in Cedolare Secca.</small>
           </div>
-          <input id="incomeRange" type="range" min="0" max="70000" step="1000" value="28000" aria-label="Other annual income slider">
-          <small id="incomeBracket" class="muted num"></small>
+          <div class="field">
+            <label for="otherAnnualIrpefEur" data-text="lblOtherIncome">Altri Redditi IRPEF Annui (EUR)</label>
+            <input id="otherAnnualIrpefEur" name="otherAnnualIrpefEur" type="text" inputmode="decimal" autocomplete="off" value="28000.00">
+            <small class="hint" data-text="hintOtherIncome">Per il confronto IRPEF 2026: 23% &le;€28k, 33% €28k–€50k, 43% &gt;€50k.</small>
+          </div>
+          <div class="field field-wide">
+            <label for="addizionaliRate" data-text="lblAddizionali">Addizionali Reg. + Com. (IRPEF)</label>
+            <select id="addizionaliRate" name="addizionaliRate">
+              <option value="0" data-text="optAddiz0">0,0% (Esente / Nessuna)</option>
+              <option value="150" data-text="optAddiz15">1,5% (Media bassa)</option>
+              <option value="200" data-text="optAddiz20" selected>2,0% (Media nazionale)</option>
+              <option value="300" data-text="optAddiz30">3,0% (Aliquota alta)</option>
+            </select>
+            <small class="hint" data-text="hintAddizionali">Aliquota stimata di addizionali regionali e comunali sul reddito IRPEF (esenti con Cedolare Secca).</small>
+          </div>
+          <div class="field field-wide">
+            <label for="includeBollo" data-text="lblBollo">Imposta di Bollo €16 (IRPEF)</label>
+            <select id="includeBollo" name="includeBollo">
+              <option value="yes" data-text="optBolloYes" selected>Sì (€16 su contratti reg.)</option>
+              <option value="no" data-text="optBolloNo">No (€0)</option>
+            </select>
+            <small class="hint" data-text="hintBollo">Si applica solo a Canone Libero/Concordato in regime ordinario; €0 per locazioni brevi &le;30 gg.</small>
+          </div>
         </div>
-      </div>
-    </section>
 
-    <section class="card chart-card">
-      <div class="chart-head">
-        <h2 class="chart-title" data-text="chartTitle">Annual Tax Burden by Other Income (€0–€70k)</h2>
-        <div class="legend" dir="ltr">
-          <span class="leg-item"><i class="swatch swatch-cs"></i><span data-text="chartLegendCs">Cedolare Secca</span></span>
-          <span class="leg-item"><i class="swatch swatch-irpef"></i><span data-text="chartLegendIrpef">Ordinary IRPEF</span></span>
+        <div class="storage-bar">
+          <label class="toggle-label">
+            <input id="saveToggle" type="checkbox">
+            <span data-text="saveToggle">Salva in questo browser</span>
+          </label>
+          <div class="clear-controls">
+            <button id="clearSavedBtn" type="button" class="btn-sm" hidden data-text="clearSaved">Cancella dati salvati</button>
+            <button id="confirmClearBtn" type="button" class="btn-sm btn-danger" hidden data-text="confirmClear">Confermi la cancellazione?</button>
+            <button id="cancelClearBtn" type="button" class="btn-sm" hidden data-text="cancelBtn">Annulla</button>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div class="svg-wrap">
-        <svg id="compareSvg" viewBox="0 0 640 222" role="img" aria-label="Cedolare Secca vs Ordinary IRPEF tax comparison chart"></svg>
-      </div>
+      <section class="panel results-panel" aria-labelledby="resultsHeading">
+        <div class="section-head">
+          <h2 id="resultsHeading" data-text="resultsHeading">Confronto Cedolare Secca vs IRPEF 2026</h2>
+          <div class="action-row">
+            <button id="copyBtn" type="button" class="btn-sm" data-text="copyBtn">Copia</button>
+            <button id="csvBtn" type="button" class="btn-sm" data-text="csvBtn">Esporta CSV</button>
+            <button id="shareBtn" type="button" class="btn-sm" data-text="shareBtn">Condividi</button>
+            <button id="printBtn" type="button" class="btn-sm" data-text="printBtn">Stampa A4</button>
+          </div>
+        </div>
 
-      <h3 class="sub-heading" data-text="breakdownTitle">Ordinary IRPEF Breakdown</h3>
-      <div class="breakdown-grid">
-        <div class="bd-cell">
-          <span data-text="bdGross">Gross annual rent</span>
-          <strong id="bdGross" class="num" dir="ltr">€0</strong>
-        </div>
-        <div class="bd-cell">
-          <span id="bdTaxableLabel">IRPEF taxable</span>
-          <strong id="bdTaxable" class="num" dir="ltr">€0</strong>
-        </div>
-        <div class="bd-cell">
-          <span data-text="bdIrpef">Marginal IRPEF</span>
-          <strong id="bdIrpef" class="num" dir="ltr">€0</strong>
-        </div>
-        <div class="bd-cell">
-          <span id="bdAddizLabel">Reg. + Mun. surtax</span>
-          <strong id="bdAddiz" class="num" dir="ltr">€0</strong>
-        </div>
-        <div class="bd-cell">
-          <span data-text="bdRegistro">Registro (50%) + Bollo</span>
-          <strong id="bdRegistro" class="num" dir="ltr">€0</strong>
-        </div>
-        <div class="bd-cell">
-          <span id="bdCsLabel">Cedolare Secca</span>
-          <strong id="bdCs" class="num accent-text" dir="ltr">€0</strong>
-        </div>
-      </div>
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
 
-      <div class="action-row">
-        <button id="shareResult" type="button" class="btn-secondary">
-          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
-          <span data-text="shareResult">Share comparison</span>
-        </button>
-        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
-      </div>
-      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+        <div class="kpi-grid">
+          <div class="kpi kpi-primary">
+            <span class="kpi-label" data-text="kpiCedolare">Imposta Cedolare Secca</span>
+            <strong id="kpiCedolareVal" class="kpi-value">€2,520.00</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiNet">Canone Netto Annuo</span>
+            <strong id="kpiNetVal" class="kpi-value">€9,480.00</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiOrdinary">Costo IRPEF Ordinaria</span>
+            <strong id="kpiOrdinaryVal" class="kpi-value">€4,126.00</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiSavings">Risparmio Annuo Stimato</span>
+            <strong id="kpiSavingsVal" class="kpi-value">+€1,606.00</strong>
+          </div>
+        </div>
+
+        <div class="breakdown-block">
+          <h3 data-text="breakdownHeading">Dettaglio Calcolo 2026 (Centesimi Esatti)</h3>
+          <dl class="kv-list">
+            <div><dt data-text="rowCsRate">Aliquota Cedolare Secca</dt><dd id="rowCsRateVal">—</dd></div>
+            <div><dt data-text="rowCsTax">Imposta Cedolare Secca (100% canone)</dt><dd id="rowCsTaxVal">—</dd></div>
+            <div><dt data-text="rowCsNet">Netto Annuo (Cedolare Secca)</dt><dd id="rowCsNetVal">—</dd></div>
+            <div><dt data-text="rowCsMonthly">Netto Mensile Medio (Cedolare)</dt><dd id="rowCsMonthlyVal">—</dd></div>
+            <div><dt data-text="rowCsReg">Imposta di Registro &amp; Bollo (Cedolare)</dt><dd id="rowCsRegVal">—</dd></div>
+            <div><dt data-text="rowOrdReg2Pct">Imposta di Registro Ordinaria 2% (totale)</dt><dd id="rowOrdReg2PctVal">—</dd></div>
+            <div><dt data-text="rowIrpefBase">Base Imponibile IRPEF</dt><dd id="rowIrpefBaseVal">—</dd></div>
+            <div><dt data-text="rowOrdIrpef">IRPEF Marginale 2026 (23%/33%/43%)</dt><dd id="rowOrdIrpefVal">—</dd></div>
+            <div><dt data-text="rowOrdAddiz">Addizionali Regionali + Comunali</dt><dd id="rowOrdAddizVal">—</dd></div>
+            <div><dt data-text="rowOrdRegBollo">Registro Quota Locatore (50%) + Bollo</dt><dd id="rowOrdRegBolloVal">—</dd></div>
+            <div><dt data-text="rowOrdTotal">Totale Imposte &amp; Spese IRPEF</dt><dd id="rowOrdTotalVal">—</dd></div>
+            <div><dt data-text="rowEffRates">Aliquota Effettiva (Cedolare vs IRPEF)</dt><dd id="rowEffRatesVal">—</dd></div>
+          </dl>
+        </div>
+
+        <p id="toastStatus" class="toast-status" role="status" aria-live="polite"></p>
+        <div id="manualCopyBox" class="manual-copy-box" hidden>
+          <div class="section-head">
+            <label for="manualCopyArea" data-text="manualCopyLabel">Appunti bloccati — seleziona e copia il testo qui sotto:</label>
+            <button id="closeManualCopyBtn" type="button" class="btn-sm" data-text="close">Chiudi</button>
+          </div>
+          <textarea id="manualCopyArea" readonly rows="4"></textarea>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel sources-panel" aria-labelledby="sourcesHeading">
+      <h2 id="sourcesHeading" data-text="sourcesHeading">Fonti Normative (2026) e Limiti</h2>
+      <p class="caveat" data-text="caveatText"></p>
+      <ul class="source-list">
+        <li><a href="https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca" target="_blank" rel="noopener noreferrer">Agenzia delle Entrate — Cedolare secca (21% Canone Libero, 10% Canone Concordato, esenzione Registro e Bollo)</a></li>
+        <li><a href="https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/locazioni-brevi" target="_blank" rel="noopener noreferrer">Agenzia delle Entrate — Locazioni brevi &le; 30 giorni (21% 1° immobile, 26% 2° immobile; max 2 immobili 2026)</a></li>
+      </ul>
     </section>
   </main>
 
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help &amp; Tax Rules</h2>
-      <button id="close" aria-label="Close">×</button>
-    </form>
-
-    <section class="help-section">
-      <h3 data-text="scheduleHeading">IRPEF Rate Schedule &amp; Local Surtaxes</h3>
-      <div class="rule-list" role="group">
-        <button type="button" class="rule-btn" data-schedule="2026" data-text="schedule2026">2026 Legge di Bilancio (23% / 33% / 43%)</button>
-        <button type="button" class="rule-btn" data-schedule="2025" data-text="schedule2025">2025 Baseline (23% / 35% / 43%)</button>
-      </div>
-
-      <h3 data-text="addizionaliHeading">Addizionali Regionali + Comunali Estimate</h3>
-      <div class="pill-row addiz-row" role="group">
-        <button type="button" class="pill-sm" data-addiz="0">0%</button>
-        <button type="button" class="pill-sm" data-addiz="0.015">1.5%</button>
-        <button type="button" class="pill-sm" data-addiz="0.02">2.0%</button>
-        <button type="button" class="pill-sm" data-addiz="0.03">3.0%</button>
-      </div>
-
-      <label class="toggle-row" for="bolloToggle">
-        <input id="bolloToggle" type="checkbox" checked>
-        <span data-text="bolloLabel">Include €16 Imposta di Bollo in Ordinary IRPEF estimate</span>
-      </label>
-      <p data-text="scheduleNote"></p>
-    </section>
-
-    <section class="help-section">
-      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
-      <p data-text="regionNotice"></p>
-    </section>
-
+  <dialog id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-head">
+      <h2 id="aboutTitle" data-text="about">Info</h2>
+      <button id="closeAboutBtn" type="button" class="btn-sm" data-text="close">Chiudi</button>
+    </div>
+    <p data-text="aboutBody"></p>
+    <p class="meta-line">Rule Set: <code>it-cedolare-secca-2026</code> · <span id="activeVersion">v004</span> · <a href="./LICENSE" dir="ltr">MIT License</a> · <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">webApps</a></p>
     <!-- web:install -->
-    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
-    <p data-text="browserUpdates"></p>
-    <span id="updateStatus" role="status"></span>
-    <a id="offline" href="./offline.html" download="it-cedolare-secca.html">
-      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
-    </a>
-    <p data-text="downloadHelp"></p>
-    <details id="versions">
-      <summary data-text="pastTitle">Version history</summary>
-      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
-      <p data-text="pastHint"></p>
-      <p id="versionNotice" role="status" hidden></p>
-      <ul id="pastVersions"></ul>
-      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
-    </details>
-    <h3>iPhone / iPad</h3>
-    <p data-text="installApple"></p>
-    <h3>Android</h3>
-    <p data-text="installAndroid"></p>
+    <div class="update-row">
+      <span data-text="browserUpdates">Aggiornamenti automatici online</span>
+      <button id="update" type="button" class="btn-sm" hidden data-text="checkUpdate">Cerca aggiornamenti</button>
+      <span id="updateStatus" role="status" aria-live="polite"></span>
+    </div>
+    <div id="versions" hidden>
+      <p id="versionNotice"></p>
+      <div id="pastVersions"></div>
+      <button id="allVersions" type="button" class="btn-sm" hidden></button>
+    </div>
     <!-- /web:install -->
-
-    <footer>
-      <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
-      <p data-text="author"></p>
-      <div class="footer-links">
-        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=it-cedolare-secca&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-      </div>
-    </footer>
   </dialog>
-
-  <div id="toast" popover="manual" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
-  </div>
 </body>
 </html>

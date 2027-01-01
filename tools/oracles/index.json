@@ -1,0 +1,1190 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "it-cedolare-secca",
+  "r230Probes": {
+    "amount": {
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": false,
+      "allowSpaceGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "grouped": [
+        "12,000.00",
+        null
+      ],
+      "min": "0",
+      "max": "500000000",
+      "extra": [
+        [
+          "0",
+          0
+        ],
+        [
+          "0.00",
+          0
+        ],
+        [
+          "12000.00",
+          1200000
+        ],
+        [
+          "20000.00",
+          2000000
+        ],
+        [
+          "12345.67",
+          1234567
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "12000.123",
+          null
+        ]
+      ],
+      "basis": "IT-CEDOLARE-RENT: Strict non-negative EUR annual gross rent parser (0.00..5000000.00, 2 decimal places / cents, ungrouped, unsigned)"
+    },
+    "fields": {
+      "contractCategoryField": {
+        "field": "contractCategory",
+        "outputId": "cedolareRatePct",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "affitto_breve_2plus",
+          26
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "commercial",
+            null
+          ],
+          [
+            "libero",
+            null
+          ]
+        ],
+        "basis": "Contract category enum (canone_libero / canone_concordato / affitto_breve_1 / affitto_breve_2plus)"
+      },
+      "annualGrossRentField": {
+        "field": "annualGrossRentEur",
+        "outputId": "cedolareTaxEur",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "20000.00",
+          420000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1.00",
+            null
+          ],
+          [
+            "5000000.01",
+            null
+          ],
+          [
+            "12,000.00",
+            null
+          ],
+          [
+            "12000.123",
+            null
+          ]
+        ],
+        "basis": "Gross annual rent in EUR (0.00..5000000.00, ungrouped, <=2dp)"
+      },
+      "otherAnnualIrpefField": {
+        "field": "otherAnnualIrpefEur",
+        "outputId": "ordinaryMarginalIrpefEur",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "50000.00",
+          490200
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-10.00",
+            null
+          ],
+          [
+            "5000000.01",
+            null
+          ],
+          [
+            "28,000.00",
+            null
+          ],
+          [
+            "28000.123",
+            null
+          ]
+        ],
+        "basis": "Other annual IRPEF taxable income in EUR (0.00..5000000.00, ungrouped, <=2dp)"
+      },
+      "addizionaliRateField": {
+        "field": "addizionaliRate",
+        "outputId": "ordinaryAddizionaliEur",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "300",
+          34200
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "50",
+            null
+          ],
+          [
+            "400",
+            null
+          ]
+        ],
+        "basis": "Regional + municipal surtax estimate in bps (0 / 150 / 200 / 300)"
+      },
+      "includeBolloField": {
+        "field": "includeBollo",
+        "outputId": "ordinaryBolloEur",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "no",
+          0
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "true",
+            null
+          ],
+          [
+            "1",
+            null
+          ]
+        ],
+        "basis": "Include EUR 16.00 Imposta di Bollo toggle (yes / no)"
+      }
+    },
+    "boundaries": {
+      "registroMinFloorCliff": {
+        "field": "annualGrossRentEur",
+        "outputId": "ordinaryRegTotalEur",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          "3349.50",
+          6700
+        ],
+        "at": [
+          "3350.00",
+          6700
+        ],
+        "after": [
+          "3351.00",
+          6702
+        ],
+        "basis": "Imposta di Registro 2% minimum floor EUR 67.00: <= EUR 3,350.00 stays at EUR 67.00; EUR 3,351.00 rises to EUR 67.02"
+      },
+      "irpef28kBracketCliff": {
+        "field": "otherAnnualIrpefEur",
+        "outputId": "ordinaryMarginalIrpefEur",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          "16600.00",
+          262200
+        ],
+        "at": [
+          "28000.00",
+          376200
+        ],
+        "after": [
+          "50000.00",
+          490200
+        ],
+        "basis": "2026 IRPEF brackets on EUR 11,400 taxable rent: 23% (EUR 2,622.00), 33% (EUR 3,762.00), 43% (EUR 4,902.00)"
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "O01",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_libero",
+        "annualGrossRentEur": "12000.00",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareRatePct": 21,
+        "cedolareTaxEur": 252000,
+        "netAnnualRentEur": 948000,
+        "cedolareMonthlyNetEur": 79000,
+        "cedolareRegTaxEur": 0,
+        "ordinaryRegTax2PctEur": 24000,
+        "ordinaryRegTotalEur": 24000,
+        "ordinaryRegLandlordEur": 12000,
+        "ordinaryBolloEur": 1600,
+        "irpefTaxableBaseEur": 1140000,
+        "ordinaryMarginalIrpefEur": 376200,
+        "ordinaryAddizionaliEur": 22800,
+        "ordinaryTotalCostEur": 412600,
+        "ordinaryNetAnnualRentEur": 787400,
+        "annualSavingsEur": 160600,
+        "cedolareWins": true,
+        "incapienzaWarning": false
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 1: Canone libero EUR 12,000/yr at 21% — 12,000*21%=2,520; net 9,480; IRPEF 11,400*33%=3,762 + addiz 228 + reg 120 + bollo 16 = 4,126"
+      ]
+    },
+    {
+      "id": "O02",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_concordato",
+        "annualGrossRentEur": "12000.00",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareRatePct": 10,
+        "cedolareTaxEur": 120000,
+        "netAnnualRentEur": 1080000,
+        "cedolareMonthlyNetEur": 90000,
+        "cedolareRegTaxEur": 0,
+        "ordinaryRegTax2PctEur": 24000,
+        "ordinaryRegTotalEur": 16800,
+        "ordinaryRegLandlordEur": 8400,
+        "ordinaryBolloEur": 1600,
+        "irpefTaxableBaseEur": 798000,
+        "ordinaryMarginalIrpefEur": 263340,
+        "ordinaryAddizionaliEur": 15960,
+        "ordinaryTotalCostEur": 289300,
+        "annualSavingsEur": 169300,
+        "cedolareWins": true
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 2: Canone concordato EUR 12,000/yr at 10% — 12,000*10%=1,200; net 10,800; IRPEF 66.5%=7,980*33%=2,633.40 + addiz 159.60 + reg 84 + bollo 16 = 2,893"
+      ]
+    },
+    {
+      "id": "O03",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "affitto_breve_1",
+        "annualGrossRentEur": "20000.00",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareRatePct": 21,
+        "cedolareTaxEur": 420000,
+        "netAnnualRentEur": 1580000,
+        "cedolareRegTaxEur": 0,
+        "ordinaryRegTotalEur": 0,
+        "ordinaryRegLandlordEur": 0,
+        "ordinaryBolloEur": 0,
+        "irpefTaxableBaseEur": 1900000,
+        "ordinaryMarginalIrpefEur": 627000,
+        "ordinaryAddizionaliEur": 38000,
+        "ordinaryTotalCostEur": 665000,
+        "annualSavingsEur": 245000,
+        "cedolareWins": true
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 3: Short-term rental 1st property EUR 20,000/yr at 21% — 20,000*21%=4,200 exact; net 15,800; <=30d exempt from registro/bollo; IRPEF 19,000*33%=6,270 + 380 = 6,650"
+      ]
+    },
+    {
+      "id": "O04",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "affitto_breve_2plus",
+        "annualGrossRentEur": "20000.00",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareRatePct": 26,
+        "cedolareTaxEur": 520000,
+        "netAnnualRentEur": 1480000,
+        "cedolareRegTaxEur": 0,
+        "ordinaryRegTotalEur": 0,
+        "ordinaryRegLandlordEur": 0,
+        "ordinaryBolloEur": 0,
+        "ordinaryTotalCostEur": 665000,
+        "annualSavingsEur": 145000,
+        "cedolareWins": true
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 4: Short-term rental 2nd property EUR 20,000/yr at 26% — 20,000*26%=5,200 exact; net 14,800; <=30d exempt from registro/bollo; saves 1,450 vs IRPEF"
+      ]
+    },
+    {
+      "id": "O05",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_libero",
+        "annualGrossRentEur": "15000.00",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareRatePct": 21,
+        "cedolareTaxEur": 315000,
+        "netAnnualRentEur": 1185000,
+        "cedolareRegTaxEur": 0,
+        "ordinaryRegTax2PctEur": 30000,
+        "ordinaryRegTotalEur": 30000,
+        "ordinaryRegLandlordEur": 15000
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 5: Registration tax saved vs ordinary 2% on EUR 15,000/yr — 15,000*2%=300.00 ordinary registro (150 landlord share) vs EUR 0.00 under Cedolare Secca"
+      ]
+    },
+    {
+      "id": "O06",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_libero",
+        "annualGrossRentEur": "0.00",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 0,
+        "netAnnualRentEur": 0,
+        "cedolareMonthlyNetEur": 0,
+        "ordinaryRegTax2PctEur": 0,
+        "ordinaryRegTotalEur": 0,
+        "ordinaryRegLandlordEur": 0,
+        "ordinaryBolloEur": 0,
+        "ordinaryTotalCostEur": 0,
+        "annualSavingsEur": 0,
+        "cedolareEffRateBps": 0,
+        "ordinaryEffRateBps": 0,
+        "cedolareWins": false,
+        "incapienzaWarning": false
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Zero annual rent EUR 0.00 boundary — Zero rent produces zero tax, zero registro, zero bollo, and zero effective rates"
+      ]
+    },
+    {
+      "id": "O07",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_libero",
+        "annualGrossRentEur": "2000.00",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 42000,
+        "netAnnualRentEur": 158000,
+        "ordinaryRegTax2PctEur": 4000,
+        "ordinaryRegTotalEur": 6700,
+        "ordinaryRegLandlordEur": 3350,
+        "ordinaryBolloEur": 1600
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Low rent EUR 2,000.00 canone_libero hits EUR 67.00 minimum registro floor — 2,000*2%=40 < 67 floor -> total registro 67.00, landlord 50% share 33.50"
+      ]
+    },
+    {
+      "id": "O08",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_libero",
+        "annualGrossRentEur": "3350.00",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "ordinaryRegTax2PctEur": 6700,
+        "ordinaryRegTotalEur": 6700,
+        "ordinaryRegLandlordEur": 3350
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Exact registro floor boundary EUR 3,350.00 canone_libero (2% = EUR 67.00) — 3,350*2%=67.00 exact floor"
+      ]
+    },
+    {
+      "id": "O09",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_libero",
+        "annualGrossRentEur": "3351.00",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "ordinaryRegTax2PctEur": 6702,
+        "ordinaryRegTotalEur": 6702,
+        "ordinaryRegLandlordEur": 3351
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Just above registro floor EUR 3,351.00 canone_libero (2% = EUR 67.02) — 3,351*2%=67.02 > 67.00 floor; landlord 50% = 33.51"
+      ]
+    },
+    {
+      "id": "O10",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_concordato",
+        "annualGrossRentEur": "4000.00",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 40000,
+        "netAnnualRentEur": 360000,
+        "ordinaryRegTotalEur": 6700,
+        "ordinaryRegLandlordEur": 3350
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Canone concordato EUR 4,000.00 hits EUR 67.00 registro floor (70% base) — 4,000*70%*2%=56.00 < 67 floor -> 67.00 total, 33.50 landlord"
+      ]
+    },
+    {
+      "id": "O11",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_concordato",
+        "annualGrossRentEur": "5000.00",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 50000,
+        "netAnnualRentEur": 450000,
+        "ordinaryRegTotalEur": 7000,
+        "ordinaryRegLandlordEur": 3500
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Canone concordato EUR 5,000.00 above registro floor (70% base -> EUR 70.00) — 5,000*70%*2%=70.00 total, 35.00 landlord"
+      ]
+    },
+    {
+      "id": "O12",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_libero",
+        "annualGrossRentEur": "12000.00",
+        "otherAnnualIrpefEur": "0.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "ordinaryMarginalIrpefEur": 262200,
+        "ordinaryAddizionaliEur": 22800,
+        "ordinaryTotalCostEur": 298600,
+        "annualSavingsEur": 46600,
+        "cedolareWins": true,
+        "incapienzaWarning": true
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Zero other IRPEF income on EUR 12,000 canone_libero triggers incapienzaWarning — 11,400*23%=2,622 + 228 + 120 + 16 = 2,986 vs 2,520 Cedolare; EUR 0 other income flags incapienzaWarning"
+      ]
+    },
+    {
+      "id": "O13",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "affitto_breve_2plus",
+        "annualGrossRentEur": "12000.00",
+        "otherAnnualIrpefEur": "0.00",
+        "addizionaliRate": "0",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 312000,
+        "ordinaryMarginalIrpefEur": 262200,
+        "ordinaryAddizionaliEur": 0,
+        "ordinaryTotalCostEur": 262200,
+        "annualSavingsEur": -49800,
+        "cedolareWins": false,
+        "incapienzaWarning": false
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Ordinary IRPEF wins: affitto_breve_2plus 26% with EUR 0 other income & 0% addizionali — 26% Cedolare = 3,120 vs 23% IRPEF on 95% = 2,622 -> IRPEF saves 498"
+      ]
+    },
+    {
+      "id": "O14",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "affitto_breve_2plus",
+        "annualGrossRentEur": "12000.00",
+        "otherAnnualIrpefEur": "10000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 312000,
+        "ordinaryMarginalIrpefEur": 262200,
+        "ordinaryAddizionaliEur": 22800,
+        "ordinaryTotalCostEur": 285000,
+        "annualSavingsEur": -27000,
+        "cedolareWins": false
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Ordinary IRPEF wins: affitto_breve_2plus 26% with EUR 10,000 other income & 2% addizionali — 10k+11.4k=21.4k <= 28k (23%): 2,622+228=2,850 < 3,120 Cedolare"
+      ]
+    },
+    {
+      "id": "O15",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_libero",
+        "annualGrossRentEur": "12000.00",
+        "otherAnnualIrpefEur": "20000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "ordinaryMarginalIrpefEur": 296200,
+        "ordinaryTotalCostEur": 332600,
+        "annualSavingsEur": 80600,
+        "cedolareWins": true
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "IRPEF bracket crossing EUR 28k: other EUR 20,000 + taxable EUR 11,400 — 8,000*23%=1,840 + 3,400*33%=1,122 -> 2,962 + 228 + 120 + 16 = 3,326"
+      ]
+    },
+    {
+      "id": "O16",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_libero",
+        "annualGrossRentEur": "12000.00",
+        "otherAnnualIrpefEur": "45000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "ordinaryMarginalIrpefEur": 440200,
+        "ordinaryTotalCostEur": 476600,
+        "annualSavingsEur": 224600,
+        "cedolareWins": true
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "IRPEF bracket crossing EUR 50k: other EUR 45,000 + taxable EUR 11,400 — 5,000*33%=1,650 + 6,400*43%=2,752 -> 4,402 + 228 + 120 + 16 = 4,766"
+      ]
+    },
+    {
+      "id": "O17",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_libero",
+        "annualGrossRentEur": "12000.00",
+        "otherAnnualIrpefEur": "60000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "ordinaryMarginalIrpefEur": 490200,
+        "ordinaryTotalCostEur": 526600,
+        "annualSavingsEur": 274600,
+        "cedolareWins": true
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Top 43% IRPEF bracket: other EUR 60,000, canone_libero EUR 12,000 — 11,400*43%=4,902 + 228 + 120 + 16 = 5,266; saves 2,746"
+      ]
+    },
+    {
+      "id": "O18",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_concordato",
+        "annualGrossRentEur": "12000.00",
+        "otherAnnualIrpefEur": "60000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 120000,
+        "ordinaryMarginalIrpefEur": 343140,
+        "ordinaryAddizionaliEur": 15960,
+        "ordinaryTotalCostEur": 369100,
+        "annualSavingsEur": 249100
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Top 43% IRPEF bracket: other EUR 60,000, canone_concordato EUR 12,000 — 7,980*43%=3,431.40 + 159.60 + 84 + 16 = 3,691; saves 2,491"
+      ]
+    },
+    {
+      "id": "O19",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_libero",
+        "annualGrossRentEur": "12000.00",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "no"
+      },
+      "expected": {
+        "ordinaryBolloEur": 0,
+        "ordinaryTotalCostEur": 411000,
+        "annualSavingsEur": 159000
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Include Bollo = no excludes EUR 16.00 on canone_libero — Removing EUR 16 bollo lowers ordinary cost from 4,126 to 4,110"
+      ]
+    },
+    {
+      "id": "O20",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_libero",
+        "annualGrossRentEur": "12000.00",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "0",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "ordinaryAddizionaliEur": 0,
+        "ordinaryTotalCostEur": 389800,
+        "annualSavingsEur": 137800
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Addizionali = 0% on canone_libero EUR 12,000 — 0% addizionali: 3,762 + 0 + 120 + 16 = 3,898"
+      ]
+    },
+    {
+      "id": "O21",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_libero",
+        "annualGrossRentEur": "12000.00",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "150",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "ordinaryAddizionaliEur": 17100,
+        "ordinaryTotalCostEur": 406900,
+        "annualSavingsEur": 154900
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Addizionali = 1.5% on canone_libero EUR 12,000 — 11,400*1.5%=171.00; total 4,069"
+      ]
+    },
+    {
+      "id": "O22",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_libero",
+        "annualGrossRentEur": "12000.00",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "300",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "ordinaryAddizionaliEur": 34200,
+        "ordinaryTotalCostEur": 424000,
+        "annualSavingsEur": 172000
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Addizionali = 3.0% on canone_libero EUR 12,000 — 11,400*3.0%=342.00; total 4,240"
+      ]
+    },
+    {
+      "id": "O23",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_libero",
+        "annualGrossRentEur": "12345.67",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 259259,
+        "netAnnualRentEur": 975308,
+        "cedolareMonthlyNetEur": 81276
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Exact cents HALF_UP rounding on canone_libero EUR 12,345.67 — 1234567*21/100=259259.07->259259; net 975308; /12=81275.67->81276"
+      ]
+    },
+    {
+      "id": "O24",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "affitto_breve_2plus",
+        "annualGrossRentEur": "12345.67",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 320987,
+        "netAnnualRentEur": 913580
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Exact cents HALF_UP rounding on affitto_breve_2plus EUR 12,345.67 — 1234567*26/100=320987.42->320987; net 913580"
+      ]
+    },
+    {
+      "id": "O25",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_concordato",
+        "annualGrossRentEur": "1000.05",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 10001,
+        "netAnnualRentEur": 90004
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "HALF_UP .5 tie on canone_concordato EUR 1,000.05 (10% = 100.005 -> 100.01) — 100005*10/100=10000.5 -> HALF_UP rounds to 10001 cents"
+      ]
+    },
+    {
+      "id": "O26",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "affitto_breve_1",
+        "annualGrossRentEur": "1000.50",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 21011,
+        "netAnnualRentEur": 79039
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "HALF_UP .5 tie on affitto_breve_1 EUR 1,000.50 (21% = 210.105 -> 210.11) — 100050*21/100=21010.5 -> HALF_UP rounds to 21011 cents"
+      ]
+    },
+    {
+      "id": "O27",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_libero",
+        "annualGrossRentEur": "36000.00",
+        "otherAnnualIrpefEur": "50000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 756000,
+        "netAnnualRentEur": 2844000,
+        "irpefTaxableBaseEur": 3420000,
+        "ordinaryMarginalIrpefEur": 1470600,
+        "ordinaryAddizionaliEur": 68400,
+        "ordinaryRegTotalEur": 72000,
+        "ordinaryRegLandlordEur": 36000,
+        "ordinaryBolloEur": 1600,
+        "ordinaryTotalCostEur": 1576600,
+        "annualSavingsEur": 820600
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Milan apartment EUR 36,000/yr canone_libero, other EUR 50,000 (43% bracket) — 36k*21%=7,560; IRPEF 34.2k*43%=14,706 + 684 + 360 + 16 = 15,766; saves 8,206"
+      ]
+    },
+    {
+      "id": "O28",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_concordato",
+        "annualGrossRentEur": "9600.00",
+        "otherAnnualIrpefEur": "28000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 96000,
+        "netAnnualRentEur": 864000,
+        "cedolareMonthlyNetEur": 72000,
+        "ordinaryRegTotalEur": 13440,
+        "ordinaryRegLandlordEur": 6720,
+        "irpefTaxableBaseEur": 638400,
+        "ordinaryMarginalIrpefEur": 210672,
+        "ordinaryAddizionaliEur": 12768,
+        "ordinaryTotalCostEur": 231760,
+        "annualSavingsEur": 135760
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Student housing EUR 9,600/yr canone_concordato, other EUR 28,000 — 9,600*10%=960; IRPEF 6,384*33%=2,106.72 + 127.68 + 67.20 + 16 = 2,317.60"
+      ]
+    },
+    {
+      "id": "O29",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "affitto_breve_1",
+        "annualGrossRentEur": "30000.00",
+        "otherAnnualIrpefEur": "50000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 630000,
+        "netAnnualRentEur": 2370000,
+        "irpefTaxableBaseEur": 2850000,
+        "ordinaryMarginalIrpefEur": 1225500,
+        "ordinaryAddizionaliEur": 57000,
+        "ordinaryRegTotalEur": 0,
+        "ordinaryBolloEur": 0,
+        "ordinaryTotalCostEur": 1282500,
+        "annualSavingsEur": 652500
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Short-term 1st property EUR 30,000/yr, other EUR 50,000 (43% IRPEF) — 30k*21%=6,300 vs 28.5k*43%+570=12,825; saves 6,525"
+      ]
+    },
+    {
+      "id": "O30",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "affitto_breve_2plus",
+        "annualGrossRentEur": "30000.00",
+        "otherAnnualIrpefEur": "50000.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 780000,
+        "netAnnualRentEur": 2220000,
+        "ordinaryTotalCostEur": 1282500,
+        "annualSavingsEur": 502500
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Short-term 2nd property EUR 30,000/yr, other EUR 50,000 (43% IRPEF) — 30k*26%=7,800 vs 12,825; saves 5,025"
+      ]
+    },
+    {
+      "id": "O31",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "affitto_breve_1",
+        "annualGrossRentEur": "6000.00",
+        "otherAnnualIrpefEur": "0.00",
+        "addizionaliRate": "0",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 126000,
+        "irpefTaxableBaseEur": 570000,
+        "ordinaryMarginalIrpefEur": 131100,
+        "ordinaryTotalCostEur": 131100,
+        "annualSavingsEur": 5100,
+        "cedolareWins": true,
+        "incapienzaWarning": true
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Short-term 1st property EUR 6,000/yr, EUR 0 other income & 0% addizionali (Cedolare barely wins) — 21% = 1,260 vs 23% on 95% = 1,311 -> Cedolare saves 51"
+      ]
+    },
+    {
+      "id": "O32",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "affitto_breve_2plus",
+        "annualGrossRentEur": "6000.00",
+        "otherAnnualIrpefEur": "0.00",
+        "addizionaliRate": "0",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 156000,
+        "ordinaryTotalCostEur": 131100,
+        "annualSavingsEur": -24900,
+        "cedolareWins": false,
+        "incapienzaWarning": false
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Short-term 2nd property EUR 6,000/yr, EUR 0 other income & 0% addizionali (IRPEF wins) — 26% = 1,560 vs 1,311 IRPEF -> IRPEF saves 249"
+      ]
+    },
+    {
+      "id": "O33",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_libero",
+        "annualGrossRentEur": "10000.00",
+        "otherAnnualIrpefEur": "27999.99",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 210000,
+        "ordinaryMarginalIrpefEur": 313500
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "IRPEF EUR 28,000 boundary precision: other EUR 27,999.99 + rent EUR 10,000.00 — 1 cent @ 23% + 9,499.99 @ 33% -> exact integer-cent weighted IRPEF diff = 3,135.00"
+      ]
+    },
+    {
+      "id": "O34",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "it-cedolare-secca-2026",
+      "input": {
+        "contractCategory": "canone_libero",
+        "annualGrossRentEur": "100000.00",
+        "otherAnnualIrpefEur": "0.00",
+        "addizionaliRate": "200",
+        "includeBollo": "yes"
+      },
+      "expected": {
+        "cedolareTaxEur": 2100000,
+        "netAnnualRentEur": 7900000,
+        "irpefTaxableBaseEur": 9500000,
+        "ordinaryMarginalIrpefEur": 3305000,
+        "ordinaryAddizionaliEur": 190000,
+        "ordinaryRegTotalEur": 200000,
+        "ordinaryRegLandlordEur": 100000,
+        "ordinaryBolloEur": 1600,
+        "ordinaryTotalCostEur": 3596600,
+        "annualSavingsEur": 1496600,
+        "cedolareWins": true,
+        "incapienzaWarning": true
+      },
+      "sourceRefs": [
+        "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/cedolare-secca"
+      ],
+      "derivation": [
+        "Large portfolio EUR 100,000/yr canone_libero, EUR 0 other income spanning all 3 IRPEF brackets — 95k taxable = 28k*23%(6,440)+22k*33%(7,260)+45k*43%(19,350)=33,050 + 1,900 + 1,000 + 16 = 35,966 vs 21,000"
+      ]
+    }
+  ]
+}

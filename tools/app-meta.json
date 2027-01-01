@@ -1,0 +1,68 @@
+{
+  "slug": "it-cedolare-secca",
+  "region": "IT",
+  "modelFamily": "M11",
+  "defaultLang": "it",
+  "themeColor": "#15803d",
+  "bgColor": "#f7f7f4",
+  "displayNameEn": "Cedolare Secca vs IRPEF (Italy)",
+  "displayNameZh": "義大利租屋平稅 vs IRPEF",
+  "shortName": "Cedolare Secca IT",
+  "descriptionEn": "Offline 2026 Italy Cedolare Secca rental flat tax calculator comparing 21% Canone Libero, 10% Canone Concordato, and short-term rentals (21% 1st property / 26% 2nd property) against 2026 ordinary IRPEF (23%/33%/43%), Addizionali, Imposta di Registro (2%), and Bollo.",
+  "langs": ["it", "en", "zh-TW"],
+  "presets": {
+    "libero12k": {
+      "contractCategory": "canone_libero",
+      "annualGrossRentEur": "12000.00",
+      "otherAnnualIrpefEur": "28000.00",
+      "addizionaliRate": "200",
+      "includeBollo": "yes"
+    },
+    "concordato12k": {
+      "contractCategory": "canone_concordato",
+      "annualGrossRentEur": "12000.00",
+      "otherAnnualIrpefEur": "28000.00",
+      "addizionaliRate": "200",
+      "includeBollo": "yes"
+    },
+    "breve1_20k": {
+      "contractCategory": "affitto_breve_1",
+      "annualGrossRentEur": "20000.00",
+      "otherAnnualIrpefEur": "28000.00",
+      "addizionaliRate": "200",
+      "includeBollo": "yes"
+    },
+    "breve2_20k": {
+      "contractCategory": "affitto_breve_2plus",
+      "annualGrossRentEur": "20000.00",
+      "otherAnnualIrpefEur": "28000.00",
+      "addizionaliRate": "200",
+      "includeBollo": "yes"
+    }
+  },
+  "directoryNames": {
+    "en": "Cedolare Secca vs IRPEF (Italy)",
+    "zh-TW": "義大利租屋平稅 vs IRPEF",
+    "zh-CN": "意大利租房平税 vs IRPEF",
+    "ja": "イタリア賃貸平税 vs IRPEF",
+    "ko": "이탈리아 임대 분리과세 vs IRPEF",
+    "es": "Cedolare Secca vs IRPEF (Italia)",
+    "pt": "Cedolare Secca vs IRPEF (Itália)",
+    "fr": "Cedolare Secca vs IRPEF (Italie)",
+    "de": "Cedolare Secca vs IRPEF (Italien)",
+    "it": "Cedolare Secca vs IRPEF (Italia)",
+    "ru": "Налог на аренду (Италия): Cedolare vs IRPEF",
+    "tr": "İtalya Kira Vergisi: Cedolare vs IRPEF",
+    "ar": "ضريبة الإيجار الإيطالية: Cedolare وIRPEF",
+    "hi": "इटली किराया कर: Cedolare बनाम IRPEF",
+    "bn": "ইতালি ভাড়া কর: Cedolare বনাম IRPEF",
+    "id": "Pajak Sewa Italia: Cedolare vs IRPEF",
+    "vi": "Thuế thuê nhà Ý: Cedolare vs IRPEF",
+    "th": "ภาษีค่าเช่าอิตาลี: Cedolare vs IRPEF"
+  },
+  "lawScopeZh": "義大利稅務局（Agenzia delle Entrate）2026 租屋單一稅 Cedolare Secca（Canone Libero 21%、Canone Concordato 10%、短期租賃第 1 戶 21%／第 2 戶 26%，免 2% 註冊稅與印花稅）對比 2026 IRPEF 累進稅（23%/33%/43%）之桌機雙欄、手機觸控與 A4 列印",
+  "taskSummaryZh": "義大利 2026 Cedolare Secca（21%/10%/26%）vs IRPEF 租屋稅負即時試算、情境預設、CSV 匯出與 A4 列印",
+  "phoneMinimumZh": "觸控目標 ≥ 44px，首屏即見 3 項核心 KPI 指標（Cedolare 稅額、年淨租金、省稅差額）與完整明細",
+  "phoneReasonZh": "行動裝置快速比較 2026 義大利四類租約之 Cedolare Secca 與 IRPEF 稅負",
+  "desktopReasonZh": "桌面瀏覽器核對 2026 義大利租屋單一稅、註冊稅免除與 IRPEF 明細並列印存檔"
+}

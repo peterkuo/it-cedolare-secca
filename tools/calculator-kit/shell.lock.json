@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "it-cedolare-secca",
+  "defaultLang": "it",
+  "accent": "#15803d",
+  "accentSoft": "#f0fdf4",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "dcc208002446ffbb15d55f7d446126c026c6d2cfca016e9863738f723aaffab6",
+    "site.js": "e1621110618fbedd762645750fd909f5f95766f2b83629df5d9f72e8385bbcd5",
+    "download.js": "eac2d70b5bc3b940fcc5a9c75fb0c29b6f4b73c62a8064333d0f1caef79e9796",
+    "style.css": "6dc47ba2900f919a922f54e076063c4ced81728705e352092bdb1be36ae33448"
+  }
+}

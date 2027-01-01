@@ -1,22 +1,29 @@
 {
-  "name": "IT Cedolare Secca vs IRPEF",
-  "short_name": "Cedolare vs IRPEF",
-  "lang": "en",
-  "start_url": "./",
+  "name": "Cedolare Secca vs IRPEF (Italy)",
+  "short_name": "Cedolare Secca IT",
+  "description": "Offline 2026 Italy Cedolare Secca rental flat tax calculator comparing 21% Canone Libero, 10% Canone Concordato, and short-term rentals (21% 1st property / 26% 2nd property) against 2026 ordinary IRPEF (23%/33%/43%), Addizionali, Imposta di Registro (2%), and Bollo.",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f3ec",
-  "theme_color": "#f5f3ec",
+  "background_color": "#f7f7f4",
+  "theme_color": "#15803d",
   "icons": [
+    {
+      "src": "./icons/app-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
     {
       "src": "./icons/app-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "./icons/app-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
